@@ -703,12 +703,6 @@ export const DraggableComponent = ({
     [zoom]
   );
 
-  const actionBarRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    syncActionsPosition(actionBarRef.current);
-  }, [actionBarRef.current, syncActionsPosition]);
-
   useEffect(() => {
     if (userDragAxis) {
       setDragAxis(userDragAxis);
@@ -817,58 +811,60 @@ export const DraggableComponent = ({
                 )}
               </>
             )}
-            <div
-              className={getClassName("actionsOverlay")}
-              style={{
-                top: actionsOverlayTop / zoom,
-                pointerEvents: draggingFromHandle ? "none" : undefined,
-              }}
-            >
+            {(isSelected || draggingFromHandle) && (
               <div
-                className={getClassName("actions")}
+                className={getClassName("actionsOverlay")}
                 style={{
-                  transform: `scale(${1 / zoom}`,
-                  top: actionsTop / zoom,
-                  right: 0,
-                  paddingLeft: actionsSide,
-                  paddingRight: actionsSide,
+                  top: actionsOverlayTop / zoom,
+                  pointerEvents: draggingFromHandle ? "none" : undefined,
                 }}
-                ref={actionBarRef}
               >
-                <CustomActionBar
-                  parentAction={parentAction}
-                  label={DEBUG ? id : label}
-                  dragHandle={dragHandle}
-                  dragHandleRef={dragHandleRef}
+                <div
+                  className={getClassName("actions")}
+                  style={{
+                    transform: `scale(${1 / zoom}`,
+                    top: actionsTop / zoom,
+                    right: 0,
+                    paddingLeft: actionsSide,
+                    paddingRight: actionsSide,
+                  }}
+                  ref={syncActionsPosition}
                 >
-                  {richText && (
-                    <>
-                      <LoadedRichTextMenu
-                        editor={richText.editor}
-                        field={richText.field}
-                        inline
-                        readOnly={false}
-                      />
-                      {hasNormalActions && <ActionBar.Separator />}
-                    </>
-                  )}
+                  <CustomActionBar
+                    parentAction={parentAction}
+                    label={DEBUG ? id : label}
+                    dragHandle={dragHandle}
+                    dragHandleRef={dragHandleRef}
+                  >
+                    {richText && (
+                      <>
+                        <LoadedRichTextMenu
+                          editor={richText.editor}
+                          field={richText.field}
+                          inline
+                          readOnly={false}
+                        />
+                        {hasNormalActions && <ActionBar.Separator />}
+                      </>
+                    )}
 
-                  {permissions.duplicate && (
-                    <ActionBar.Action
-                      onClick={onDuplicate}
-                      label={duplicateLabel}
-                    >
-                      <Copy className={getClassName("actionsAction")} />
-                    </ActionBar.Action>
-                  )}
-                  {permissions.delete && (
-                    <ActionBar.Action onClick={onDelete} label={deleteLabel}>
-                      <Trash className={getClassName("actionsAction")} />
-                    </ActionBar.Action>
-                  )}
-                </CustomActionBar>
+                    {permissions.duplicate && (
+                      <ActionBar.Action
+                        onClick={onDuplicate}
+                        label={duplicateLabel}
+                      >
+                        <Copy className={getClassName("actionsAction")} />
+                      </ActionBar.Action>
+                    )}
+                    {permissions.delete && (
+                      <ActionBar.Action onClick={onDelete} label={deleteLabel}>
+                        <Trash className={getClassName("actionsAction")} />
+                      </ActionBar.Action>
+                    )}
+                  </CustomActionBar>
+                </div>
               </div>
-            </div>
+            )}
             {!draggingFromHandle && (
               <div className={getClassName("overlayWrapper")}>
                 <CustomOverlay
