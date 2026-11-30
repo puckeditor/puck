@@ -1,4 +1,11 @@
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import * as React from "react";
 import { Config, Data } from "../../../types";
 import "@testing-library/jest-dom";
@@ -371,5 +378,161 @@ describeIfActivity("Puck - richtext inside <Activity>", () => {
     } finally {
       window.removeEventListener("error", onError);
     }
+  });
+});
+
+describe("Puck - inline richtext keyboard undo", () => {
+  const originalGetClientRects = Range.prototype.getClientRects;
+  const originalGetBoundingClientRect = Range.prototype.getBoundingClientRect;
+
+  beforeAll(() => {
+    Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+    Range.prototype.getBoundingClientRect = () => new DOMRect();
+  });
+
+  afterAll(() => {
+    Range.prototype.getClientRects = originalGetClientRects;
+    Range.prototype.getBoundingClientRect = originalGetBoundingClientRect;
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("syncs subsequent edits after Ctrl+Z undo while inline richtext keeps focus", async () => {
+    const onChange = jest.fn();
+    const config: Config = {
+      components: {
+        Text: {
+          fields: {
+            content: { type: "richtext", contentEditable: true },
+          },
+          render: ({ content }) => <div>{content}</div>,
+        },
+      },
+    };
+
+    const data: Data = {
+      root: { props: {} },
+      content: [
+        {
+          type: "Text",
+          props: { id: "text-1", content: "<p>START</p>" },
+        },
+      ],
+    };
+
+    const { container } = render(
+      <Puck
+        config={config}
+        data={data}
+        onChange={onChange}
+        iframe={{ enabled: false }}
+      />
+    );
+    await flush();
+
+    let pm!: HTMLElement;
+    await waitFor(() => {
+      const el = container.querySelector<HTMLElement>(".ProseMirror");
+      expect(el).not.toBeNull();
+      pm = el!;
+    });
+
+    const { appStore } = getInternal();
+
+    // Select component so inline richtext focus & editor registration take effect
+    act(() => {
+      appStore.getState().setUi({
+        itemSelector: { index: 0, zone: "root:default-zone" },
+      });
+    });
+    await flush();
+
+    act(() => {
+      pm.focus();
+      fireEvent.focus(pm);
+    });
+    await flush();
+
+    await waitFor(() => {
+      expect(appStore.getState().currentRichText?.editor).toBeTruthy();
+      expect(appStore.getState().state.ui.field.focus).toBe("content::inline");
+    });
+
+    const rteEditor = appStore.getState().currentRichText!.editor;
+
+    // 1. Edit ALPHA -> BRAVO with pauses long enough for debounce + history recording
+    act(() => {
+      rteEditor.commands.insertContent(" ALPHA");
+    });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 320));
+    });
+
+    act(() => {
+      rteEditor.commands.insertContent(" BRAVO");
+    });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 320));
+    });
+
+    expect(appStore.getState().state.data.content[0].props.content).toContain(
+      "BRAVO"
+    );
+
+    // 2. Press Ctrl+Z while ProseMirror keeps DOM focus
+    act(() => {
+      fireEvent.keyDown(pm, {
+        code: "ControlLeft",
+        key: "Control",
+        ctrlKey: true,
+        bubbles: true,
+      });
+      fireEvent.keyDown(pm, {
+        code: "KeyZ",
+        key: "z",
+        ctrlKey: true,
+        bubbles: true,
+      });
+      fireEvent.keyUp(pm, {
+        code: "KeyZ",
+        key: "z",
+        ctrlKey: true,
+        bubbles: true,
+      });
+      fireEvent.keyUp(pm, {
+        code: "ControlLeft",
+        key: "Control",
+        bubbles: true,
+      });
+    });
+    await flush();
+
+    await waitFor(() => {
+      const content = appStore.getState().state.data.content[0].props.content;
+      expect(content).toContain("ALPHA");
+      expect(content).not.toContain("BRAVO");
+    });
+    expect(appStore.getState().state.ui.field.focus).toBeNull();
+
+    // 3. Type CHARLIE without blurring/re-selecting -> must propagate to Puck data & onChange
+    onChange.mockClear();
+    act(() => {
+      rteEditor.commands.insertContent(" CHARLIE");
+    });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 320));
+    });
+
+    expect(appStore.getState().state.ui.field.focus).toBe("content::inline");
+    expect(appStore.getState().state.data.content[0].props.content).toContain(
+      "CHARLIE"
+    );
+    expect(
+      onChange.mock.calls.some(([nextData]: [Data]) =>
+        String(nextData.content[0]?.props?.content).includes("CHARLIE")
+      )
+    ).toBe(true);
   });
 });
