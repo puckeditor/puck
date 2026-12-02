@@ -1,6 +1,6 @@
 import {
   ReactNode,
-  Ref,
+  RefCallback,
   useCallback,
   useContext,
   useEffect,
@@ -24,26 +24,13 @@ import { getFrame } from "../../lib/get-frame";
 
 const ROOT_ZONE_VIRTUALIZATION_OVERSCAN = 5;
 const DEFAULT_VIRTUALIZED_ITEM_HEIGHT = 320; // TODO add API to configure this on per component basis
-const measuredItemHeights = new Map<string, number>();
-
-const getEstimatedItemHeight = (componentId: string) =>
-  measuredItemHeights.get(componentId) ?? DEFAULT_VIRTUALIZED_ITEM_HEIGHT;
-
-const cacheMeasuredItemHeight = (componentId: string, height: number) => {
-  if (height <= 0) {
-    return;
-  }
-
-  measuredItemHeights.set(componentId, height);
-};
-
 type VirtualizedDropZoneProps = {
   contentIds: string[];
   zoneCompound: string;
   renderItem: (props: {
     componentId: string;
     index: number;
-    measureRef: Ref<HTMLElement>;
+    measureRef: RefCallback<HTMLElement>;
   }) => ReactNode;
 };
 
@@ -78,7 +65,9 @@ export const VirtualizedDropZone = ({
   });
 
   const iframeWindow = frame?.defaultView;
-  const measureRefsRef = useRef(new Map<string, Ref<HTMLElement>>());
+  const measureRefsRef = useRef(
+    new Map<string, { index: number; ref: RefCallback<HTMLElement> }>()
+  );
 
   const appStoreApi = useAppStoreApi();
   const resolveIndex = useCallback(
@@ -149,10 +138,14 @@ export const VirtualizedDropZone = ({
     [pinnedIndexes]
   );
 
+  const getItemKey = useCallback(
+    (index: number) => contentIds[index],
+    [contentIds]
+  );
   const virtualizer = useVirtualizer<any, HTMLElement>({
     count: contentIds.length,
-    getItemKey: (index) => contentIds[index],
-    estimateSize: (index) => getEstimatedItemHeight(contentIds[index]),
+    getItemKey,
+    estimateSize: () => DEFAULT_VIRTUALIZED_ITEM_HEIGHT,
     getScrollElement: () => iframeWindow ?? null,
     overscan: ROOT_ZONE_VIRTUALIZATION_OVERSCAN,
     observeElementRect: (instance, cb) =>
@@ -182,31 +175,30 @@ export const VirtualizedDropZone = ({
     };
   }, [resolveIndex, virtualizer, zoneCompound, zoneStore]);
 
-  const getMeasureRef = useCallback((componentId: string): Ref<HTMLElement> => {
-    const cachedRef = measureRefsRef.current.get(componentId);
+  const getMeasureRef = useCallback(
+    (componentId: string, index: number): RefCallback<HTMLElement> => {
+      const cached = measureRefsRef.current.get(componentId);
 
-    if (cachedRef) {
-      return cachedRef;
-    }
-
-    const measureRef = (element: HTMLElement | null) => {
-      if (!element) {
-        return;
+      if (cached?.index === index) {
+        return cached.ref;
       }
 
-      const height =
-        Math.ceil(element.getBoundingClientRect().height) ||
-        DEFAULT_VIRTUALIZED_ITEM_HEIGHT;
+      const measureRef = (element: HTMLElement | null) => {
+        // A resize scheduled before a reorder can arrive with the old index.
+        if (element && virtualizer.options.getItemKey(index) === componentId) {
+          const height = element.getBoundingClientRect().height;
+          if (height > 0) {
+            virtualizer.resizeItem(index, height);
+          }
+        }
+      };
 
-      if (typeof height === "number" && height > 0) {
-        cacheMeasuredItemHeight(componentId, height);
-      }
-    };
+      measureRefsRef.current.set(componentId, { index, ref: measureRef });
 
-    measureRefsRef.current.set(componentId, measureRef);
-
-    return measureRef;
-  }, []);
+      return measureRef;
+    },
+    [virtualizer]
+  );
 
   useEffect(() => {
     const validIds = new Set(contentIds);
@@ -245,7 +237,7 @@ export const VirtualizedDropZone = ({
         renderItem({
           componentId,
           index: virtualItem.index,
-          measureRef: getMeasureRef(componentId),
+          measureRef: getMeasureRef(componentId, virtualItem.index),
         })
       );
 
