@@ -1,4 +1,11 @@
-import { act, cleanup, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
+import { useEffect } from "react";
 import { Config, Plugin } from "../../../types";
 import "@testing-library/jest-dom";
 import {
@@ -165,6 +172,50 @@ describe("Puck", () => {
 
     expect(ids).toHaveLength(2);
     expect(new Set(ids).size).toBe(2);
+  });
+
+  it("mounts a custom action bar only when a component is selected", async () => {
+    const mount = jest.fn();
+    const unmount = jest.fn();
+    const CustomActionBar = () => {
+      useEffect(() => {
+        mount();
+        return () => {
+          unmount();
+        };
+      }, []);
+      return <div>Custom action bar</div>;
+    };
+
+    render(
+      <Puck
+        config={config}
+        data={{ content: [{ type: "componentA", props: { id: "test" } }] }}
+        overrides={{ actionBar: CustomActionBar }}
+        iframe={{ enabled: false }}
+      />
+    );
+    await flush();
+
+    const component = screen.getByText("Component A");
+    fireEvent.mouseOver(component);
+    await flush();
+    expect(document.querySelector("[data-puck-overlay]")).toBeInTheDocument();
+    expect(mount).not.toHaveBeenCalled();
+
+    fireEvent.click(component);
+    await flush();
+    expect(screen.getByText("Custom action bar")).toBeInTheDocument();
+    expect(mount).toHaveBeenCalledTimes(1);
+
+    fireEvent.mouseOut(component);
+    await flush();
+    expect(unmount).not.toHaveBeenCalled();
+
+    fireEvent.click(document.querySelector("[data-puck-preview]")!);
+    await flush();
+    expect(screen.queryByText("Custom action bar")).not.toBeInTheDocument();
+    expect(unmount).toHaveBeenCalledTimes(1);
   });
 
   it("applies min-content height to a plugin selected on mount", async () => {
