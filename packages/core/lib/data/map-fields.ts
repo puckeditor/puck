@@ -7,6 +7,7 @@ import {
   RootData,
 } from "../../types";
 import { defaultSlots } from "./default-slots";
+import { isPlainObject } from "../is-plain-object";
 
 export type MapFnParams<ThisField = Field> = {
   value: any;
@@ -110,12 +111,7 @@ export const walkField = ({
       if (!arrayFields) return value;
 
       const newValue = value.map((el, idx) => {
-        if (
-          !el ||
-          typeof el !== "object" ||
-          Array.isArray(el) ||
-          "$$typeof" in el
-        ) {
+        if (!isPlainObject(el) || "$$typeof" in el) {
           return el;
         }
 
@@ -136,7 +132,7 @@ export const walkField = ({
       }
 
       return newValue;
-    } else if ("$$typeof" in value) {
+    } else if (!isPlainObject(value) || "$$typeof" in value) {
       return value;
     } else {
       const objectFields =

@@ -6,5 +6,10 @@
 export const isPlainObject = (val: any): val is Record<string, any> => {
   if (typeof val !== "object" || val === null) return false;
   const prototype = Object.getPrototypeOf(val);
-  return prototype === Object.prototype || prototype === null;
+  return (
+    prototype === null ||
+    prototype === Object.prototype ||
+    (Object.getPrototypeOf(prototype) === null &&
+      prototype.constructor?.name === "Object")
+  );
 };
