@@ -63,6 +63,7 @@ export const Layer = forwardRef(function Layer(
     isExpandCandidate,
     isTempExpanded,
     rowRef,
+    handleRef,
   } = useOutlineRowDnd({
     componentType: node.componentType,
     index: node.index,
@@ -169,6 +170,7 @@ export const Layer = forwardRef(function Layer(
           <button
             type="button"
             className={getClassName("clickable")}
+            ref={handleRef}
             onClick={() => {
               // Clicks during or just after a drag must not change selection
               if (outlineStore.getState().status !== "idle") {

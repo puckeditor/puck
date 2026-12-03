@@ -1,4 +1,4 @@
-import { useCallback, useContext, useMemo } from "react";
+import { useContext, useMemo } from "react";
 import { Feedback } from "@dnd-kit/dom";
 import { useSortable } from "@dnd-kit/react/sortable";
 
@@ -28,8 +28,14 @@ export interface UseOutlineRowDndProps {
 }
 
 export interface UseOutlineRowDndResult {
-  /** Ref to attach to the row element. Registers it as a drag source, target, and handle. */
+  /** Ref to attach to the row element. Registers it as a drag source and target. */
   rowRef: (element: Element | null) => void;
+  /**
+   * Ref to attach to the row's own button. Registers it as the drag handle.
+   * dnd-kit only adds `role="button"` to non-button handles, so a button handle
+   * keeps the row from becoming a button that contains other buttons.
+   */
+  handleRef: (element: Element | null) => void;
   /** Whether the row is the source of a drag operation. Doesn't deactivate until the item is added to the drop target. */
   isDragSource: boolean;
   /** The position of the drop indicator relative to this row when dragging another row on top of it. */
@@ -101,19 +107,9 @@ export const useOutlineRowDnd = ({
       isTempExpanded: s.tempExpandedIds.has(itemId),
     }));
 
-  // Rows are full of buttons (select, caret, actions),
-  // and dnd-kit refuses to start drags from interactive elements unless
-  // they sit inside the source's handle.
-  const rowRef = useCallback(
-    (element: Element | null) => {
-      ref(element);
-      handleRef(element);
-    },
-    [ref, handleRef]
-  );
-
   return {
-    rowRef,
+    rowRef: ref,
+    handleRef,
     isDragSource,
     indicatorPosition,
     isExpandCandidate,
