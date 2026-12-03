@@ -466,6 +466,7 @@ export const DropZoneEdit = forwardRef<HTMLDivElement, DropZoneProps>(
           isEnabled,
           isAreaSelected,
           hasChildren: contentIds.length > 0,
+          isVirtualized: shouldVirtualizeItems,
           isAnimating,
         })}${className ? ` ${className}` : ""}`}
         ref={setRefs}
