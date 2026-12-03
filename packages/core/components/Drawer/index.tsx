@@ -95,21 +95,14 @@ const DrawerItemDraggable = ({
 
   return (
     <div className={getClassName("draggable")}>
-      <div className={getClassName("draggableBg")}>
-        <DrawerItemInner name={name} label={label}>
-          {children}
-        </DrawerItemInner>
-      </div>
-      <div className={getClassName("draggableFg")}>
-        <DrawerItemInner
-          name={name}
-          label={label}
-          dragRef={ref}
-          isDragDisabled={isDragDisabled}
-        >
-          {children}
-        </DrawerItemInner>
-      </div>
+      <DrawerItemInner
+        name={name}
+        label={label}
+        dragRef={ref}
+        isDragDisabled={isDragDisabled}
+      >
+        {children}
+      </DrawerItemInner>
     </div>
   );
 };
