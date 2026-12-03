@@ -5,18 +5,9 @@
   gap: var(--puck-space-3);
 }
 
+/* Containing block for absolutely positioned content in drawerItem overrides */
 .Drawer-draggable {
   position: relative;
-}
-
-.Drawer-draggableBg {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  pointer-events: none;
-  z-index: -1;
 }
 
 .DrawerItem-draggable {
