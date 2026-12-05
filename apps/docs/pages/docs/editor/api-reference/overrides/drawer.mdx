@@ -1,0 +1,24 @@
+---
+title: drawer
+description: "API reference for the drawer override, which replaces the list of draggable components."
+---
+
+# drawer
+
+Override the component drawer.
+
+```tsx copy
+const overrides = {
+  drawer: ({ children }) => <div>{children}</div>,
+};
+```
+
+## Props
+
+| Prop                    | Example   | Type      |
+| ----------------------- | --------- | --------- |
+| [`children`](#children) | `<div />` | ReactNode |
+
+### `children`
+
+The default node for the component list.
