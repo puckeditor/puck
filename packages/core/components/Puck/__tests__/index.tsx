@@ -6,7 +6,7 @@ import {
   screen,
 } from "@testing-library/react";
 import { useEffect } from "react";
-import { Config, Data, Plugin } from "../../../types";
+import { Config, Data, Plugin, Slot } from "../../../types";
 import "@testing-library/jest-dom";
 import {
   PUCK_STYLE_ID_ATTRIBUTE,
@@ -342,23 +342,29 @@ describe("Puck", () => {
   });
 
   describe("defaultProps on loaded data", () => {
-    const config: Config = {
+    type Components = {
+      Text: { text: string };
+      Container: { items: Slot };
+      Card: { content: Slot };
+    };
+
+    const config: Config<Components> = {
       components: {
         Text: {
           fields: { text: { type: "text" } },
           defaultProps: { text: "Default text" },
-          render: ({ text }: any) => <p>{text}</p>,
+          render: ({ text }) => <p>{text}</p>,
         },
         Container: {
           fields: { items: { type: "slot" } },
-          render: ({ items: Items }: any) => <Items />,
+          render: ({ items: Items }) => <Items />,
         },
         Card: {
           fields: { content: { type: "slot" } },
           defaultProps: {
             content: [{ type: "Text", props: { text: "Hi" } }],
           },
-          render: ({ content: Content }: any) => <Content />,
+          render: ({ content: Content }) => <Content />,
         },
       },
     };
@@ -419,12 +425,12 @@ describe("Puck", () => {
     });
 
     it("keeps root defaults when the root has no saved props", async () => {
-      const rootConfig: Config = {
+      const rootConfig: Config<Components, { title: string }> = {
         ...config,
         root: {
           fields: { title: { type: "text" } },
           defaultProps: { title: "Default title" },
-          render: ({ children }: any) => <div>{children}</div>,
+          render: ({ children }) => <div>{children}</div>,
         },
       };
 
@@ -440,6 +446,21 @@ describe("Puck", () => {
       const { root } = getInternal().appStore.getState().state.data;
 
       expect(root.props?.title).toBe("Default title");
+    });
+
+    it("loads with an empty config", async () => {
+      render(
+        <Puck
+          config={{} as Config}
+          data={{ content: [] }}
+          iframe={{ enabled: false }}
+        >
+          <div />
+        </Puck>
+      );
+      await flush();
+
+      expect(getInternal().appStore.getState().state.data.content).toEqual([]);
     });
 
     it("gives an id to a child inside a slot default", async () => {

@@ -199,7 +199,7 @@ function PuckProvider<
 
     return walkAppState(newAppState, config, undefined, (item) => {
       const props = { ...item.props };
-      const defaultProps = config.components[item.type]?.defaultProps;
+      const defaultProps = config.components?.[item.type]?.defaultProps;
       // Defaults are written without ids, so give any slot children in them one
       const defaultsWithIds = defaultProps
         ? populateIds(
