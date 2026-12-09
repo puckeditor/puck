@@ -31,8 +31,6 @@ Puck's [MIT license](https://github.com/puckeditor/puck?tab=MIT-1-ov-file#readme
 
 ## Quick Start
 
-For a working TanStack Start example, see the [TanStack recipe](./recipes/tanstack).
-
 ### 1. Install the package
 
 ```sh
