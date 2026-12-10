@@ -55,11 +55,18 @@ export function useSyncedEditor({
     immediatelyRender: false,
     parseOptions: { preserveWhitespace: "full" },
     onUpdate: ({ editor }) => {
-      const isFocused = appStoreApi.getState().state.ui.field.focus === name;
+      const storeFocused = appStoreApi.getState().state.ui.field.focus === name;
+      const isFocused = storeFocused || editor.isFocused;
 
       // This can trigger during undo/redo history loads
       if (syncingRef.current || !isFocused) {
         return;
+      }
+
+      // Restore store focus state if history undo/redo cleared ui.field.focus
+      // while DOM focus remained inside this editor.
+      if (!storeFocused && editor.isFocused) {
+        onFocusChange?.(editor);
       }
 
       const html = editor.getHTML();
