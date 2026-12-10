@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { fireEvent, render } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { InlineTextField } from "../index";
 
@@ -130,5 +130,46 @@ describe("InlineTextField", () => {
     // :empty pseudo-class should now match (though we can't directly test this,
     // the data-placeholder attribute presence confirms placeholder will render)
     expect(span).toHaveAttribute("data-placeholder", "Enter a subtitle");
+  });
+  it("stops presses reaching the component underneath", () => {
+    const onReactMouseDown = jest.fn();
+    const onReactPointerDown = jest.fn();
+    const onReactPointerUp = jest.fn();
+    const onNative = jest.fn();
+    const onNativePointerDown = jest.fn();
+
+    const { container } = render(
+      <div
+        onMouseDown={onReactMouseDown}
+        onPointerDown={onReactPointerDown}
+        onPointerUp={onReactPointerUp}
+      >
+        <InlineTextField
+          propPath="subtitle"
+          componentId="comp-1"
+          value="Hello world"
+          isReadOnly={false}
+        />
+      </div>
+    );
+
+    const wrapper = container.firstElementChild!;
+    const span = container.querySelector("span")!;
+
+    wrapper.addEventListener("mousedown", onNative);
+    wrapper.addEventListener("pointerup", onNative);
+    wrapper.addEventListener("pointerdown", onNativePointerDown);
+
+    fireEvent.mouseDown(span);
+    fireEvent.pointerDown(span);
+    fireEvent.pointerUp(span);
+
+    expect(onReactMouseDown).not.toHaveBeenCalled();
+    expect(onReactPointerDown).not.toHaveBeenCalled();
+    expect(onReactPointerUp).not.toHaveBeenCalled();
+    expect(onNative).not.toHaveBeenCalled();
+
+    // Native pointerdown must still bubble so dnd-kit can receive it
+    expect(onNativePointerDown).toHaveBeenCalledTimes(1);
   });
 });
