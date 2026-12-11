@@ -114,7 +114,9 @@ const InlineEditorWrapper = memo(
 
     if (!field.contentEditable)
       return (
-        <Suspense fallback={<RichTextRenderFallback content={value} />}>
+        <Suspense
+          fallback={<RichTextRenderFallback content={value} field={field} />}
+        >
           <RichTextRender content={value} field={field} />
         </Suspense>
       );
