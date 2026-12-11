@@ -2,6 +2,27 @@
 
 <!--__CHANGELOG_ENTRY__-->
 
+## [0.24.3](https://github.com/puckeditor/puck/compare/v0.24.2...v0.24.3) (2026-12-11)
+
+
+### Bug Fixes
+
+* continue syncing inline edits after keyboard undo (#1939) ([fcf0ac8](https://github.com/puckeditor/puck/commit/fcf0ac82ecff5cf320335961f4f9333a5203a633)), closes [#1939](https://github.com/puckeditor/puck/issues/1939)
+* don't nest interactive aria attributes in outline ([480a768](https://github.com/puckeditor/puck/commit/480a7681bd25287e26e76143aae0502bce561771))
+* don't render drawer items twice ([2d509ec](https://github.com/puckeditor/puck/commit/2d509ec97a608f635ef74bc110a1dbf98f6365b3))
+* keep resolveFields params consistent across config variants ([1f8b636](https://github.com/puckeditor/puck/commit/1f8b636409f1b92026d20e726830f1b7a4d6de67))
+* keep user field utilities assignable when recursing into nested fields ([5d77ff8](https://github.com/puckeditor/puck/commit/5d77ff83e24e9fa3a466c6bea0e0d5e73ee856f7))
+* mount action bars on selection ([d0d78f5](https://github.com/puckeditor/puck/commit/d0d78f5fba43a8d6f4d11fb664cec82165066815))
+* only carry declared user fields into nested and resolved fields ([f30a52f](https://github.com/puckeditor/puck/commit/f30a52f6eddd4f84ddd65895965eaf15fb0ed0ef))
+* pass over user fields generic to object sub fields ([bdd0d59](https://github.com/puckeditor/puck/commit/bdd0d5947f0551b87c0d9ed334977a0bd60d877d))
+* preserve user data types in migrate ([588df6e](https://github.com/puckeditor/puck/commit/588df6e350f3daf2edaee3687011d0d8ca8f5ed5)), closes [#1281](https://github.com/puckeditor/puck/issues/1281)
+* provide user fields in `resolveFields` ([e59f594](https://github.com/puckeditor/puck/commit/e59f594546fce3f4a03cd6efdc4554fab28f0f4b))
+* sanitize richtext fallback HTML ([5fed009](https://github.com/puckeditor/puck/commit/5fed009ce8e18b71dd402f41f8050139688db9f3))
+* type error ([d7e5944](https://github.com/puckeditor/puck/commit/d7e5944b0f76ff987b0935273aa92e516c130142))
+
+
+
+
 ## [0.24.2](https://github.com/puckeditor/puck/compare/v0.24.1...v0.24.2) (2026-11-23)
 
 
