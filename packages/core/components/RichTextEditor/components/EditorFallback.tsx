@@ -4,6 +4,7 @@ import { memo } from "react";
 import { EditorProps } from "../types";
 import { LoadedRichTextMenuInner } from "../../RichTextMenu/inner";
 import { EditorInner } from "./EditorInner";
+import { sanitizeFallbackHtml } from "../lib/sanitize-fallback-html";
 
 export const EditorFallback = memo((props: EditorProps) => {
   return (
@@ -21,7 +22,9 @@ export const EditorFallback = memo((props: EditorProps) => {
     >
       <div
         className="rich-text"
-        dangerouslySetInnerHTML={{ __html: props.content }}
+        dangerouslySetInnerHTML={{
+          __html: sanitizeFallbackHtml(props.content, props.field.options),
+        }}
         contentEditable
       />
     </EditorInner>
