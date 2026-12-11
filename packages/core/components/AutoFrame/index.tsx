@@ -77,7 +77,7 @@ const syncAttributes = (sourceElement: Element, targetElement: Element) => {
 
 const defer = (fn: () => void) => setTimeout(fn, 0);
 
-const CopyHostStyles = ({
+export const CopyHostStyles = ({
   children,
   debug = false,
   onStylesLoaded = () => null,
@@ -97,8 +97,11 @@ const CopyHostStyles = ({
       return () => {};
     }
 
-    let elements: { original: HTMLElement; mirror: HTMLElement }[] = [];
-    const hashes: Record<string, boolean> = {};
+    let elements: {
+      original: HTMLElement;
+      mirror: HTMLElement;
+      hash: string;
+    }[] = [];
 
     const removeAllMirrors = () => {
       elements.forEach(({ mirror }) => {
@@ -112,14 +115,13 @@ const CopyHostStyles = ({
       ).forEach((mirror) => {
         mirror.remove();
       });
-
-      Object.keys(hashes).forEach((key) => {
-        delete hashes[key];
-      });
     };
 
     const lookupEl = (el: HTMLElement) =>
       elements.findIndex((elementMap) => elementMap.original === el);
+
+    const isMirrorInUse = (mirror: HTMLElement) =>
+      elements.some((elementMap) => elementMap.mirror === mirror);
 
     const mirrorEl = async (el: HTMLElement, inlineStyles = false) => {
       let mirror: HTMLStyleElement;
@@ -169,14 +171,25 @@ const CopyHostStyles = ({
     const addEl = async (el: HTMLElement) => {
       const index = lookupEl(el);
       if (index > -1) {
-        if (debug)
-          console.log(
-            `Tried to add an element that was already mirrored. Updating instead...`
-          );
+        const existing = elements[index];
+        const isShared = elements.some(
+          (elementMap, i) =>
+            i !== index && elementMap.mirror === existing.mirror
+        );
 
-        elements[index].mirror.innerText = el.innerText;
+        if (!isShared) {
+          if (debug)
+            console.log(
+              `Tried to add an element that was already mirrored. Updating instead...`
+            );
 
-        return;
+          existing.mirror.innerText = el.innerText;
+          existing.hash = hash(existing.mirror.outerHTML);
+
+          return;
+        }
+
+        elements.splice(index, 1);
       }
 
       const mirror = await mirrorEl(el);
@@ -186,20 +199,23 @@ const CopyHostStyles = ({
       }
 
       const elHash = hash(mirror.outerHTML);
+      const identical = elements.find(
+        (elementMap) => elementMap.hash === elHash
+      );
 
-      if (hashes[elHash]) {
+      if (identical) {
         if (debug)
           console.log(
-            `iframe already contains element that is being mirrored. Skipping...`
+            `iframe already contains element that is being mirrored. Sharing its mirror...`
           );
+
+        elements.push({ original: el, mirror: identical.mirror, hash: elHash });
 
         return;
       }
 
-      hashes[elHash] = true;
-
       doc.head.append(mirror as HTMLElement);
-      elements.push({ original: el, mirror: mirror });
+      elements.push({ original: el, mirror: mirror, hash: elHash });
 
       if (debug) console.log(`Added style node ${el.outerHTML}`);
     };
@@ -215,10 +231,11 @@ const CopyHostStyles = ({
         return;
       }
 
-      const elHash = hash(el.outerHTML);
+      const [removed] = elements.splice(index, 1);
 
-      elements[index]?.mirror?.remove();
-      delete hashes[elHash];
+      if (!isMirrorInUse(removed.mirror)) {
+        removed.mirror.remove();
+      }
 
       if (debug) console.log(`Removed style node ${el.outerHTML}`);
     };
@@ -301,7 +318,11 @@ const CopyHostStyles = ({
 
         if (!mirror) return;
 
-        elements.push({ original: styleNode, mirror });
+        elements.push({
+          original: styleNode,
+          mirror,
+          hash: hash(mirror.outerHTML),
+        });
 
         return mirror;
       })
@@ -356,12 +377,6 @@ const CopyHostStyles = ({
       }
 
       observer.observe(parentDocument.head, { childList: true, subtree: true });
-
-      filtered.forEach((el) => {
-        const elHash = hash(el.outerHTML);
-
-        hashes[elHash] = true;
-      });
     });
 
     return () => {
