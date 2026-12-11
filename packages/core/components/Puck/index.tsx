@@ -25,6 +25,7 @@ import type {
   InitialHistory,
   UserGenerics,
   Config,
+  ComponentData,
   Data,
   Metadata,
   AsFieldProps,
@@ -196,7 +197,21 @@ function PuckProvider<
       },
     } as G["UserAppState"];
 
-    return walkAppState(newAppState, config);
+    return walkAppState(newAppState, config, undefined, (item) => {
+      const props = { ...item.props };
+      const defaultProps = config.components?.[item.type]?.defaultProps;
+      // Defaults are written without ids, so give any slot children in them one
+      const defaultsWithIds = defaultProps
+        ? populateIds(
+            { type: item.type, props: defaultProps } as ComponentData,
+            config
+          ).props
+        : {};
+      for (let [key, val] of Object.entries(defaultsWithIds)) {
+        if (props[key] === undefined) props[key] = val;
+      }
+      return { ...item, props };
+    });
   });
 
   const { appendData = true } = _initialHistory || {};

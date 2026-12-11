@@ -6,7 +6,7 @@ import {
   screen,
 } from "@testing-library/react";
 import { useEffect } from "react";
-import { Config, Plugin } from "../../../types";
+import { Config, Data, Plugin, Slot } from "../../../types";
 import "@testing-library/jest-dom";
 import {
   PUCK_STYLE_ID_ATTRIBUTE,
@@ -339,6 +339,137 @@ describe("Puck", () => {
         `[${PUCK_STYLE_ID_ATTRIBUTE}="${PUCK_STYLE_IDS.uiDefault}"]`
       )
     ).toHaveLength(0);
+  });
+
+  describe("defaultProps on loaded data", () => {
+    type Components = {
+      Text: { text: string };
+      Container: { items: Slot };
+      Card: { content: Slot };
+    };
+
+    const config: Config<Components> = {
+      components: {
+        Text: {
+          fields: { text: { type: "text" } },
+          defaultProps: { text: "Default text" },
+          render: ({ text }) => <p>{text}</p>,
+        },
+        Container: {
+          fields: { items: { type: "slot" } },
+          render: ({ items: Items }) => <Items />,
+        },
+        Card: {
+          fields: { content: { type: "slot" } },
+          defaultProps: {
+            content: [{ type: "Text", props: { text: "Hi" } }],
+          },
+          render: ({ content: Content }) => <Content />,
+        },
+      },
+    };
+
+    const loadContent = async (content: Data["content"]) => {
+      render(
+        <Puck config={config} data={{ content }} iframe={{ enabled: false }} />
+      );
+      await flush();
+
+      return getInternal().appStore.getState().state.data.content;
+    };
+
+    it("applies a default to a missing prop", async () => {
+      const content = await loadContent([
+        { type: "Text", props: { id: "text-1" } },
+      ]);
+
+      expect(content[0].props.text).toBe("Default text");
+    });
+
+    it("applies a default to a prop saved as undefined", async () => {
+      const content = await loadContent([
+        { type: "Text", props: { id: "text-1", text: undefined } },
+      ]);
+
+      expect(content[0].props.text).toBe("Default text");
+    });
+
+    it("keeps a prop that is null", async () => {
+      const content = await loadContent([
+        { type: "Text", props: { id: "text-1", text: null } },
+      ]);
+
+      expect(content[0].props.text).toBeNull();
+    });
+
+    it("keeps a saved value", async () => {
+      const content = await loadContent([
+        { type: "Text", props: { id: "text-1", text: "Saved text" } },
+      ]);
+
+      expect(content[0].props.text).toBe("Saved text");
+    });
+
+    it("applies a default to a component inside a slot", async () => {
+      const content = await loadContent([
+        {
+          type: "Container",
+          props: {
+            id: "container-1",
+            items: [{ type: "Text", props: { id: "text-1" } }],
+          },
+        },
+      ]);
+
+      expect(content[0].props.items[0].props.text).toBe("Default text");
+    });
+
+    it("keeps root defaults when the root has no saved props", async () => {
+      const rootConfig: Config<Components, { title: string }> = {
+        ...config,
+        root: {
+          fields: { title: { type: "text" } },
+          defaultProps: { title: "Default title" },
+          render: ({ children }) => <div>{children}</div>,
+        },
+      };
+
+      render(
+        <Puck
+          config={rootConfig}
+          data={{ content: [] }}
+          iframe={{ enabled: false }}
+        />
+      );
+      await flush();
+
+      const { root } = getInternal().appStore.getState().state.data;
+
+      expect(root.props?.title).toBe("Default title");
+    });
+
+    it("loads with an empty config", async () => {
+      render(
+        <Puck
+          config={{} as Config}
+          data={{ content: [] }}
+          iframe={{ enabled: false }}
+        >
+          <div />
+        </Puck>
+      );
+      await flush();
+
+      expect(getInternal().appStore.getState().state.data.content).toEqual([]);
+    });
+
+    it("gives an id to a child inside a slot default", async () => {
+      const content = await loadContent([
+        { type: "Card", props: { id: "card-1" } },
+      ]);
+
+      expect(content[0].props.content[0].props.id).toBeDefined();
+    });
   });
 
   it("marks puck-owned styles as non-mirrorable", () => {
