@@ -12,6 +12,11 @@
   min-height: 0;
 }
 
+.DropZone--isVirtualized {
+  /* The virtualizer already compensates for rows resizing above the viewport. */
+  overflow-anchor: none;
+}
+
 .DropZone:empty {
   min-height: var(--puck-slot-min-empty-height);
 }
