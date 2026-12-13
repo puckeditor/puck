@@ -48,6 +48,18 @@
   padding: var(--puck-space-2) var(--puck-space-1);
   width: 64px;
   box-sizing: border-box;
+  /* Reset native button chrome so the link styling below owns the look. The
+     indicator borders declared later in this file are re-applied on top. */
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  border: 0;
+  font: inherit;
+}
+
+.NavItem-link:focus-visible {
+  outline: 2px solid var(--puck-color-interactive);
+  outline-offset: 2px;
 }
 
 @media (min-width: 638px) {
