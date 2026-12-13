@@ -796,17 +796,14 @@ const DragDropContextClient = ({
   );
 };
 
+// The wrapper around `children` must have the same element type in every
+// status. Switching it (e.g. returning bare `children` while LOADING) makes
+// React remount everything below it, resetting state in <Puck> children.
 export const DragDropContext = ({
   children,
   disableAutoScroll,
   behavior,
 }: DragDropContextProps) => {
-  const status = useAppStore((s) => s.status);
-
-  if (status === "LOADING") {
-    return children;
-  }
-
   return (
     <DragDropContextClient
       disableAutoScroll={disableAutoScroll}
