@@ -65,18 +65,11 @@ export function Render<
 
   const pageProps = {
     ...rootProps,
-    puck: {
-      renderDropZone: DropZonePure,
-      isEditing: false,
-      dragRef: null,
-      metadata: metadata,
-    },
     title,
-    editMode: false,
     id: "puck-root",
   };
 
-  const renderProps = useRenderProps(
+  const mappedProps = useRenderProps(
     config,
     { type: "root", props: pageProps },
     (props) => (
@@ -89,6 +82,19 @@ export function Render<
     ),
     fieldTransforms
   );
+
+  // Attach `puck` after field mapping, so metadata isn't walked as if it were
+  // the root's own fields
+  const renderProps = {
+    ...mappedProps,
+    puck: {
+      renderDropZone: DropZonePure,
+      isEditing: false,
+      dragRef: null,
+      metadata: metadata,
+    },
+    editMode: false,
+  };
 
   const nextContextValue = useMemo<DropZoneContext>(
     () => ({

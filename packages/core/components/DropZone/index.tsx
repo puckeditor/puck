@@ -200,7 +200,7 @@ const DropZoneChild = ({
   const mappedProps = useEditorProps({ component: defaultedNode });
 
   // Attach `puck` after field mapping, so metadata isn't walked as if it were
-  // the component's own fields (matches the <Render> path)
+  // the component's own fields
   const transformedProps = useMemo(
     () => ({
       ...mappedProps,
