@@ -1,0 +1,69 @@
+.SearchField {
+  align-items: center;
+  background: var(--puck-field-color-bg, var(--puck-color-surface));
+  border-width: var(
+    --puck-field-border-width,
+    var(--puck-border-width-regular)
+  );
+  border-style: solid;
+  border-color: var(--puck-field-color-border, var(--puck-color-border));
+  border-radius: var(--puck-field-radius, var(--puck-radius-m));
+  box-sizing: border-box;
+  /* The padding belongs to the label, which shows an arrow by default */
+  cursor: text;
+  display: flex;
+  gap: 10px;
+  padding-block: var(--puck-field-space-y, var(--puck-space-3));
+  padding-inline: var(
+    --puck-field-space-x,
+    calc(
+      var(--puck-space-4) -
+        var(--puck-field-border-width, var(--puck-border-width-regular))
+    )
+  );
+  transition: border-color var(--puck-duration-fast) var(--puck-ease-exit);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .SearchField:hover {
+    border-color: var(
+      --puck-field-color-border-hover,
+      var(--puck-color-border-hover)
+    );
+    transition: none;
+  }
+}
+
+.SearchField:focus-within {
+  border-color: var(
+    --puck-field-color-border-hover,
+    var(--puck-color-border-hover)
+  );
+  outline: var(--puck-border-width-focus) solid
+    var(--puck-field-color-border-focus, var(--puck-color-focus-ring));
+  transition: none;
+}
+
+.SearchField-icon {
+  color: var(--puck-field-color-icon, var(--puck-color-text-subtle));
+  height: var(--puck-icon-size-xs);
+  width: var(--puck-icon-size-xs);
+}
+
+.SearchField-input {
+  background: transparent;
+  border: 0;
+  color: var(--puck-field-color-text, var(--puck-color-text));
+  flex: 1;
+  font-family: inherit;
+  font-size: var(--puck-font-size-xs);
+  min-width: 0;
+  outline: 0;
+  padding: 0;
+}
+
+@media (min-width: 458px) {
+  .SearchField-input {
+    font-size: var(--puck-field-font-size, var(--puck-font-size-xxs));
+  }
+}

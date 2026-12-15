@@ -5,8 +5,36 @@ import { useAppStore } from "../../store";
 import { useMessage } from "../../lib/use-message";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { Drawer } from "../Drawer";
+import { UiState } from "../../types";
 
 const getClassName = getClassNameFactory("ComponentList", styles);
+
+/**
+ * Check if a component should be visible in the list.
+ *
+ * @param name The name of the component to check for.
+ * @param componentList The component categories.
+ * @returns A boolean indicating whether the component should be visible in the list.
+ */
+const isVisibleComponent = (
+  name: string,
+  componentList: UiState["componentList"]
+) => {
+  const catsWithComponent = Object.values(componentList).filter((category) =>
+    category.components?.includes(name)
+  );
+
+  if (catsWithComponent.length > 0) {
+    // Check if any of the defined categories containing the component are visible
+    return catsWithComponent.some((category) => category.visible !== false);
+  }
+
+  // Check if the "other" category has the component and is visible
+  // ("other" includes all components if not defined)
+  return (
+    !componentList.other?.components && componentList.other?.visible !== false
+  );
+};
 
 const ComponentListItem = ({
   name,
@@ -52,6 +80,9 @@ const ComponentList = ({
   const config = useAppStore((s) => s.config);
   const setUi = useAppStore((s) => s.setUi);
   const componentList = useAppStore((s) => s.state.ui.componentList);
+  const searchComponentQuery = useAppStore(
+    (s) => s.state.ui.componentListQuery ?? ""
+  ).toLowerCase();
 
   const { expanded = true } = componentList[id] || {};
 
@@ -95,12 +126,24 @@ const ComponentList = ({
         <Drawer>
           {children ||
             Object.keys(config.components).map((componentKey) => {
+              const label =
+                config.components[componentKey]?.label ?? componentKey;
+
+              const matchesQuery = label
+                .toLowerCase()
+                .includes(searchComponentQuery);
+
+              if (
+                !matchesQuery ||
+                !isVisibleComponent(componentKey, componentList)
+              ) {
+                return null;
+              }
+
               return (
                 <ComponentListItem
                   key={componentKey}
-                  label={
-                    config.components[componentKey]["label"] ?? componentKey
-                  }
+                  label={label}
                   name={componentKey}
                 />
               );
