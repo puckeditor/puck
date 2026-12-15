@@ -1,0 +1,36 @@
+---
+title: drawerSearch
+description: "API reference for the drawerSearch override, which replaces the search field in the Puck drawer."
+---
+
+# drawerSearch
+
+Override the search field in the component drawer.
+
+```tsx copy
+const overrides = {
+  drawerSearch: ({ children }) => <div>{children}</div>,
+};
+```
+
+Set [`ui.componentListQuery`](/docs/editor/api-reference/data-model/app-state#uicomponentlistquery) with the search text to filter the default component [drawer](/docs/editor/api-reference/overrides/drawer).
+
+## Hiding the search
+
+Set `drawerSearch` to `null` to hide the search from the drawer.
+
+```tsx copy
+const overrides = {
+  drawerSearch: null,
+};
+```
+
+## Props
+
+| Prop                    | Example   | Type      |
+| ----------------------- | --------- | --------- |
+| [`children`](#children) | `<div />` | ReactNode |
+
+### `children`
+
+The default node for the search field.

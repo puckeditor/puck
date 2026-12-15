@@ -28,6 +28,8 @@ export type UiState = {
       expanded?: boolean;
     }
   >;
+  /** Search text that filters the component drawer by component label */
+  componentListQuery?: string;
   isDragging: boolean;
   /** Outline items whose children are shown, keyed by item id */
   itemExpanded?: Record<string, boolean>;
