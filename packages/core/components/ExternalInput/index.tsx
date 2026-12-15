@@ -298,15 +298,25 @@ export const ExternalInput = ({
                         key={i}
                         style={{ whiteSpace: "nowrap" }}
                         className={getClassNameModal("tr")}
-                        onClick={() => {
+                        // Capture because onClick adds an onclick to the row, which screen readers announce as "clickable" ignoring the button below.
+                        onClickCapture={() => {
                           onChange(mapProp(data[i]));
 
                           setOpen(false);
                         }}
                       >
-                        {keys.map((key) => (
+                        {keys.map((key, index) => (
                           <td key={key} className={getClassNameModal("td")}>
-                            {item[key]}
+                            {index === 0 ? (
+                              <button
+                                type="button"
+                                className={getClassNameModal("rowButton")}
+                              >
+                                {item[key]}
+                              </button>
+                            ) : (
+                              item[key]
+                            )}
                           </td>
                         ))}
                       </tr>

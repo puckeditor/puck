@@ -213,6 +213,21 @@
   white-space: nowrap; /* Prevent growing */
 }
 
+.ExternalInputModal-rowButton {
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: inherit;
+  font: inherit;
+  padding: 0;
+  text-align: inherit;
+}
+
+.ExternalInputModal-rowButton:focus-visible {
+  outline: var(--puck-border-width-focus) solid var(--puck-color-focus-ring);
+  outline-offset: var(--puck-border-width-focus);
+}
+
 @media (hover: hover) and (pointer: fine) {
   .ExternalInputModal-tbody .ExternalInputModal-tr:hover {
     background: var(--puck-color-interactive-soft-hover);
