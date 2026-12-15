@@ -153,7 +153,10 @@ describe("Puck", () => {
 
     const { appStore } = getInternal();
 
-    expect(appStore.getState()).toMatchSnapshot();
+    // instanceId is React's useId counter, which shifts whenever earlier-mounted UI adds a useId
+    expect(appStore.getState()).toMatchSnapshot({
+      instanceId: expect.any(String),
+    });
   });
 
   it("creates a new store every time it is mounted", async () => {
