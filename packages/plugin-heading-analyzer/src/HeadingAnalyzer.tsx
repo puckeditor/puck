@@ -1,4 +1,4 @@
-import { ReactElement, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import styles from "./HeadingAnalyzer.module.css";
 
@@ -100,6 +100,46 @@ function buildHierarchy(frame: Element | Document): Block[] {
   return root.children;
 }
 
+const mapping = {
+  Root: (props: any) => <>{props.children}</>,
+  OutlineListItem: (props: any) => (
+    <OutlineList.Item>
+      {props.missing ? (
+        <small className={getClassNameItem({ missing: true })}>
+          <b>H{props.rank}</b>: Missing
+        </small>
+      ) : (
+        <OutlineList.Clickable
+          onClick={(e) => {
+            e.stopPropagation();
+
+            const el = props.element;
+
+            const oldStyle = { ...el.style };
+
+            if (el) {
+              scrollIntoView(el);
+
+              el.style.outline = "4px solid var(--puck-color-rose-06)";
+              el.style.outlineOffset = "4px";
+
+              setTimeout(() => {
+                el.style.outline = oldStyle.outline || "";
+                el.style.outlineOffset = oldStyle.outlineOffset || "";
+              }, 2000);
+            }
+          }}
+        >
+          <small className={getClassNameItem()}>
+            <b>H{props.rank}</b>: {props.text}
+          </small>
+        </OutlineList.Clickable>
+      )}
+      <OutlineList>{props.children}</OutlineList>
+    </OutlineList.Item>
+  ),
+};
+
 const usePuck = createUsePuck();
 
 export const HeadingAnalyzer = () => {
@@ -188,58 +228,8 @@ export const HeadingAnalyzer = () => {
       {hierarchy.length === 0 && <div>No headings.</div>}
 
       <OutlineList>
-        <ReactFromJSON<{
-          Root: (props: any) => ReactElement;
-          OutlineListItem: (props: any) => ReactElement;
-        }>
-          mapping={{
-            Root: (props) => <>{props.children}</>,
-            OutlineListItem: (props) => (
-              <OutlineList.Item>
-                <OutlineList.Clickable>
-                  <small
-                    className={getClassNameItem({ missing: props.missing })}
-                    onClick={
-                      typeof props.element == "undefined"
-                        ? undefined
-                        : (e) => {
-                            e.stopPropagation();
-
-                            const el = props.element;
-
-                            const oldStyle = { ...el.style };
-
-                            if (el) {
-                              scrollIntoView(el);
-
-                              el.style.outline =
-                                "4px solid var(--puck-color-rose-06)";
-                              el.style.outlineOffset = "4px";
-
-                              setTimeout(() => {
-                                el.style.outline = oldStyle.outline || "";
-                                el.style.outlineOffset =
-                                  oldStyle.outlineOffset || "";
-                              }, 2000);
-                            }
-                          }
-                    }
-                  >
-                    {props.missing ? (
-                      <>
-                        <b>H{props.rank}</b>: Missing
-                      </>
-                    ) : (
-                      <>
-                        <b>H{props.rank}</b>: {props.text}
-                      </>
-                    )}
-                  </small>
-                </OutlineList.Clickable>
-                <OutlineList>{props.children}</OutlineList>
-              </OutlineList.Item>
-            ),
-          }}
+        <ReactFromJSON
+          mapping={mapping}
           entry={{
             props: { children: hierarchy },
             type: "Root",
