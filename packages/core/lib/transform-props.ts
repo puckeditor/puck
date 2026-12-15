@@ -61,5 +61,13 @@ export function transformProps<
     updatedData.root = updatedData.root.props as any;
   }
 
-  return updatedData;
+  // walkTree has already transformed any slots inside these zone components.
+  const zones = Object.fromEntries(
+    Object.entries(updatedData.zones ?? {}).map(([zone, content]) => [
+      zone,
+      content.map(mapItem),
+    ])
+  );
+
+  return { ...updatedData, zones };
 }

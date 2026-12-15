@@ -85,8 +85,8 @@ describe("transformProps method", () => {
           "MyZone": [
             {
               "props": {
+                "heading": "Hello, other world",
                 "id": "456",
-                "title": "Hello, other world",
               },
               "type": "HeadingBlock",
             },
@@ -94,6 +94,57 @@ describe("transformProps method", () => {
         },
       }
     `);
+  });
+
+  it("transforms a zone component after its slot children, once each", () => {
+    const data = {
+      root: {},
+      content: [],
+      zones: {
+        "root:sidebar": [
+          {
+            type: "Row",
+            props: {
+              id: "row",
+              children: [{ type: "Text", props: { id: "text", title: "old" } }],
+            },
+          },
+        ],
+      },
+    };
+    const seen: string[] = [];
+    const result = transformProps(
+      data,
+      {
+        Row: (props) => {
+          seen.push(props.id);
+          return {
+            children: props.children,
+            label: props.children[0].props.title,
+          };
+        },
+        Text: (props) => {
+          seen.push(props.id);
+          return { title: "new" };
+        },
+      },
+      {
+        components: {
+          Row: { fields: { children: { type: "slot" } }, render: () => null },
+          Text: { render: () => null },
+        },
+      }
+    );
+
+    expect(seen).toEqual(["text", "row"]);
+    expect(result.zones?.["root:sidebar"][0].props).toMatchObject({
+      id: "row",
+      label: "new",
+      children: [{ type: "Text", props: { id: "text", title: "new" } }],
+    });
+    expect(data.zones["root:sidebar"][0].props.children[0].props.title).toBe(
+      "old"
+    );
   });
 
   it("should migrate props for slots", () => {
