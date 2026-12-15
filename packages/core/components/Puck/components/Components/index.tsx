@@ -1,10 +1,11 @@
+import { ReactNode, useMemo } from "react";
 import { useComponentList } from "../../../../lib/use-component-list";
 import { useMessage } from "../../../../lib/use-message";
 import getClassNameFactory from "../../../../lib/get-class-name-factory";
+import { useSafeId } from "../../../../lib/use-safe-id";
 import { useAppStore } from "../../../../store";
 import { ComponentList } from "../../../ComponentList";
 import { SearchField } from "../../../SearchField";
-import { ReactNode, useMemo, useId } from "react";
 import styles from "./styles.module.css";
 
 const getClassName = getClassNameFactory("Components", styles);
@@ -47,7 +48,7 @@ const DefaultDrawer = ({
 );
 
 export const Components = () => {
-  const uniqueId = useId();
+  const uniqueId = useSafeId();
   const overrides = useAppStore((s) => s.overrides);
   const isFiltering = useAppStore((s) => !!s.state.ui.componentListQuery);
 
