@@ -33,6 +33,7 @@ export const defaultDictionary = {
   "drawer-category-collapse": "Collapse {title}",
   "drawer-category-expand": "Expand {title}",
   "drawer-category-other": "Other",
+  "drawer-search": "Search blocks",
   // Canvas
   "canvas-noconfig": "No configuration for {type}",
   // Fields

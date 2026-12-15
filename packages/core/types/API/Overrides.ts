@@ -50,9 +50,9 @@ export type Overrides<UserConfig extends Config = Config> = OverridesGeneric<{
     readOnly?: boolean;
     className?: string;
   }>;
-  components: RenderFunc; // DEPRECATED
+  components: RenderFunc<{ children: ReactNode; search: ReactNode }>; // DEPRECATED
   componentItem: RenderFunc<{ children: ReactNode; name: string }>; // DEPRECATED
-  drawer: RenderFunc;
+  drawer: RenderFunc<{ children: ReactNode; search: ReactNode }>;
   drawerItem: RenderFunc<{ children: ReactNode; name: string }>;
   iframe: RenderFunc<{ children: ReactNode; document?: Document }>;
   outline: RenderFunc;

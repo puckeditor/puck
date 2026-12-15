@@ -9,7 +9,12 @@ Override the component drawer.
 
 ```tsx copy
 const overrides = {
-  drawer: ({ children }) => <div>{children}</div>,
+  drawer: ({ children, search }) => (
+    <div>
+      {search}
+      {children}
+    </div>
+  ),
 };
 ```
 
@@ -18,7 +23,12 @@ const overrides = {
 | Prop                    | Example   | Type      |
 | ----------------------- | --------- | --------- |
 | [`children`](#children) | `<div />` | ReactNode |
+| [`search`](#search)     | `<div />` | ReactNode |
 
 ### `children`
 
 The default node for the component list.
+
+### `search`
+
+The default node for the search field that filters the component list.
