@@ -45,8 +45,17 @@
 }
 
 .OutlineListItem--clickable {
+  background: none;
+  border: 0;
+  border-radius: var(--puck-button-radius, var(--puck-radius-m));
+  color: inherit;
   cursor: pointer;
+  display: block;
+  font: inherit;
+  padding: 0;
+  text-align: start;
   transition: color var(--puck-duration-fast) var(--puck-ease-exit);
+  width: 100%;
 }
 
 .OutlineListItem--clickable:focus-visible {
