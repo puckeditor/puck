@@ -450,6 +450,8 @@ export const DraggableComponent = ({
       const el = e.target as Element;
 
       if (!el.closest("[data-puck-overlay-portal]")) {
+        // Prevent default actions, like links navigating the canvas
+        e.preventDefault();
         e.stopPropagation();
       }
 
