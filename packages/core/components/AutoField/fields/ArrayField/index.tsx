@@ -22,7 +22,7 @@ import {
   ItemWithId,
 } from "../../../../types";
 import { useAppStore, useAppStoreApi } from "../../../../store";
-import { Sortable, SortableProvider } from "../../../Sortable";
+import { SortableProvider, useSortable } from "../../../SortableProvider";
 import { useNestedFieldContext } from "../../context";
 import { walkField } from "../../../../lib/data/map-fields";
 import { populateIds } from "../../../../lib/data/populate-ids";
@@ -121,9 +121,23 @@ const ArrayFieldItemInternal = ({
 
   const bodyId = useSafeId();
 
+  const { ref, handleRef, isDragging } = useSortable({
+    id,
+    index: dragIndex,
+    disabled: readOnly,
+  });
+
   const removePressedAttribute = useRemovePressedAttribute();
 
-  const summary = (
+  const summaryRef = useCallback(
+    (element: Element | null) => {
+      handleRef(element);
+      removePressedAttribute(element);
+    },
+    [handleRef, removePressedAttribute]
+  );
+
+  const summaryContent = (
     <ItemSummary
       index={index}
       originalIndex={originalIndex}
@@ -133,81 +147,72 @@ const ArrayFieldItemInternal = ({
   );
 
   return (
-    <Sortable
-      id={id}
-      index={dragIndex}
-      disabled={readOnly}
-      assignRef={removePressedAttribute}
+    <div
+      ref={ref}
+      className={getClassNameItem({
+        isExpanded: isExpanded && hasVisibleFields,
+        isDragging,
+        noFields: !hasVisibleFields,
+      })}
     >
-      {({ isDragging, ref, handleRef }) => (
-        <div
-          ref={ref}
-          className={getClassNameItem({
-            isExpanded: isExpanded && hasVisibleFields,
-            isDragging,
-            noFields: !hasVisibleFields,
-          })}
-        >
-          <div
-            role="group"
-            ref={handleRef}
-            className={getClassNameItem("summary")}
+      <div
+        role="group"
+        ref={summaryRef}
+        className={getClassNameItem("summary")}
+      >
+        {hasVisibleFields ? (
+          <button
+            type="button"
+            className={getClassNameItem("toggle")}
+            aria-expanded={isExpanded}
+            aria-controls={bodyId}
+            onClick={(e) => {
+              if (isDragging) return;
+
+              e.preventDefault();
+              e.stopPropagation();
+
+              onToggleExpand(id, isExpanded);
+            }}
           >
-            {hasVisibleFields ? (
-              <button
-                type="button"
-                className={getClassNameItem("toggle")}
-                aria-expanded={isExpanded}
-                aria-controls={bodyId}
-                onClick={(e) => {
-                  if (isDragging) return;
-
-                  e.preventDefault();
-                  e.stopPropagation();
-
-                  onToggleExpand(id, isExpanded);
-                }}
-              >
-                {summary}
-              </button>
-            ) : (
-              summary
-            )}
-            <div className={getClassNameItem("rhs")}>
-              {!readOnly && (
-                <div className={getClassNameItem("actions")}>{actions}</div>
-              )}
-              <div>
-                <DragIcon />
-              </div>
-            </div>
-          </div>
-          <div id={bodyId} className={getClassNameItem("body")}>
-            {isExpanded && hasVisibleFields && (
-              <fieldset className={getClassNameItem("fieldset")}>
-                {Object.keys(field.arrayFields!).map((subName) => {
-                  const subField = field.arrayFields![subName];
-
-                  return (
-                    <SubField
-                      key={`${id}_${subName}_${index}`} // Ensure to key on index, as ID may not update when reordering
-                      id={`${id}_${subName}`}
-                      name={name}
-                      index={index}
-                      subName={subName}
-                      localName={localName}
-                      field={subField}
-                      onChange={onChange}
-                      forceReadOnly={!canEdit}
-                    />
-                  );
-                })}
-              </fieldset>
-            )}
+            {summaryContent}
+          </button>
+        ) : (
+          summaryContent
+        )}
+        <div className={getClassNameItem("rhs")}>
+          {!readOnly && (
+            <div className={getClassNameItem("actions")}>{actions}</div>
+          )}
+          <div>
+            <DragIcon />
           </div>
         </div>
-      )}
-    </Sortable>
+      </div>
+      <div id={bodyId} className={getClassNameItem("body")}>
+        {isExpanded && hasVisibleFields && (
+          <fieldset className={getClassNameItem("fieldset")}>
+            {Object.keys(field.arrayFields!).map((subName) => {
+              const subField = field.arrayFields![subName];
+
+              return (
+                <SubField
+                  key={`${id}_${subName}_${index}`} // Ensure to key on index, as ID may not update when reordering
+                  id={`${id}_${subName}`}
+                  name={name}
+                  index={index}
+                  subName={subName}
+                  localName={localName}
+                  field={subField}
+                  onChange={onChange}
+                  forceReadOnly={!canEdit}
+                />
+              );
+            })}
+          </fieldset>
+        )}
+      </div>
+    </div>
   );
 };
 
