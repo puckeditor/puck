@@ -225,6 +225,30 @@
   transition: none;
 }
 
+.ArrayFieldItem-toggle {
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: inherit;
+  flex: 1 1 auto;
+  font: inherit;
+  min-width: 0;
+  padding: 0;
+  text-align: left;
+}
+
+/* Stretch the click area over the whole row */
+.ArrayFieldItem-toggle::before {
+  content: "";
+  inset: 0;
+  position: absolute;
+}
+
+.ArrayFieldItem-toggle:focus-visible {
+  outline: var(--puck-border-width-focus) solid var(--puck-color-focus-ring);
+  outline-offset: var(--puck-border-width-focus);
+}
+
 .ArrayFieldItem-body {
   background: var(--puck-field-color-surface, var(--puck-color-surface));
   display: none;
@@ -261,6 +285,8 @@
   display: flex;
   gap: var(--puck-space-1);
   opacity: 0;
+  /* Above the toggle's stretched click area */
+  position: relative;
 }
 
 .ArrayFieldItem-summary:focus-within
