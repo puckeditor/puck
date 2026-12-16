@@ -1,4 +1,8 @@
 import type { ComponentConfig, Config, Field, Fields } from "..";
+import type { AutoField as AutoFieldComponent } from "../../components/AutoField";
+
+// Type-only: importing AutoField at runtime pulls in the DOM-heavy field tree
+declare const AutoField: typeof AutoFieldComponent;
 
 /**
  * Compile-time checks for Config / ComponentConfig. These are verified by
@@ -345,6 +349,38 @@ export function walkFields<UserField extends {}>(
 ) {
   for (const key in fields) walkField(fields[key], cb);
 }
+
+// P: `<AutoField>` in a custom field accepts built-in fields but not slots (#1096)
+export const caseP: Config = {
+  components: {
+    Example: {
+      fields: {
+        title: {
+          type: "custom",
+          render: ({ value, onChange }) => (
+            <AutoField
+              field={{ type: "text" }}
+              value={value}
+              onChange={onChange}
+            />
+          ),
+        },
+        content: {
+          type: "custom",
+          render: ({ value, onChange }) => (
+            <AutoField
+              // @ts-expect-error slot fields are not supported in AutoField
+              field={{ type: "slot" }}
+              value={value}
+              onChange={onChange}
+            />
+          ),
+        },
+      },
+      render: () => <div />,
+    },
+  },
+};
 
 describe("Config types", () => {
   it("compiles", () => {
