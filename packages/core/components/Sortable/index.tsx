@@ -1,5 +1,5 @@
 import { DragDropProvider } from "@dnd-kit/react";
-import { PropsWithChildren, ReactNode } from "react";
+import { PropsWithChildren, ReactNode, useCallback } from "react";
 import { useSortable } from "@dnd-kit/react/sortable";
 import { PointerActivationConstraints } from "@dnd-kit/dom";
 
@@ -76,6 +76,7 @@ export const Sortable = ({
   disabled,
   children,
   type = "item",
+  assignRef,
 }: {
   id: string;
   index: number;
@@ -87,6 +88,7 @@ export const Sortable = ({
     handleRef: (element: Element | null) => void;
   }) => ReactNode;
   type?: string;
+  assignRef?: (element: Element | null) => void;
 }) => {
   const {
     ref: sortableRef,
@@ -102,5 +104,18 @@ export const Sortable = ({
     collisionDetector: createDynamicCollisionDetector("y"),
   });
 
-  return children({ isDragging, isDropping, ref: sortableRef, handleRef });
+  const mergedHandleRef = useCallback(
+    (element: Element | null) => {
+      handleRef(element);
+      assignRef?.(element);
+    },
+    [handleRef, assignRef]
+  );
+
+  return children({
+    isDragging,
+    isDropping,
+    ref: sortableRef,
+    handleRef: mergedHandleRef,
+  });
 };

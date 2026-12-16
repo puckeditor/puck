@@ -32,6 +32,8 @@ import { isFieldVisible } from "../../../../lib/fields/is-field-visible";
 import { SubField } from "../../subfield";
 import { setDeep } from "../../../../lib/data/set-deep";
 import { useMessage } from "../../../../lib/use-message";
+import { useSafeId } from "../../../../lib/use-safe-id";
+import { useRemovePressedAttribute } from "../../../../lib/dnd/use-remove-pressed-attribute";
 
 const getClassName = getClassNameFactory("ArrayField", styles);
 const getClassNameItem = getClassNameFactory("ArrayFieldItem", styles);
@@ -117,8 +119,26 @@ const ArrayFieldItemInternal = ({
     );
   }, [field.arrayFields, fieldTypeOverrides]);
 
+  const bodyId = useSafeId();
+
+  const removePressedAttribute = useRemovePressedAttribute();
+
+  const summary = (
+    <ItemSummary
+      index={index}
+      originalIndex={originalIndex}
+      field={field}
+      name={name}
+    />
+  );
+
   return (
-    <Sortable id={id} index={dragIndex} disabled={readOnly}>
+    <Sortable
+      id={id}
+      index={dragIndex}
+      disabled={readOnly}
+      assignRef={removePressedAttribute}
+    >
       {({ isDragging, ref, handleRef }) => (
         <div
           ref={ref}
@@ -129,25 +149,30 @@ const ArrayFieldItemInternal = ({
           })}
         >
           <div
+            role="group"
             ref={handleRef}
-            onClick={(e) => {
-              if (isDragging) return;
-
-              e.preventDefault();
-              e.stopPropagation();
-
-              if (!hasVisibleFields) return;
-
-              onToggleExpand(id, isExpanded);
-            }}
             className={getClassNameItem("summary")}
           >
-            <ItemSummary
-              index={index}
-              originalIndex={originalIndex}
-              field={field}
-              name={name}
-            />
+            {hasVisibleFields ? (
+              <button
+                type="button"
+                className={getClassNameItem("toggle")}
+                aria-expanded={isExpanded}
+                aria-controls={bodyId}
+                onClick={(e) => {
+                  if (isDragging) return;
+
+                  e.preventDefault();
+                  e.stopPropagation();
+
+                  onToggleExpand(id, isExpanded);
+                }}
+              >
+                {summary}
+              </button>
+            ) : (
+              summary
+            )}
             <div className={getClassNameItem("rhs")}>
               {!readOnly && (
                 <div className={getClassNameItem("actions")}>{actions}</div>
@@ -157,7 +182,7 @@ const ArrayFieldItemInternal = ({
               </div>
             </div>
           </div>
-          <div className={getClassNameItem("body")}>
+          <div id={bodyId} className={getClassNameItem("body")}>
             {isExpanded && hasVisibleFields && (
               <fieldset className={getClassNameItem("fieldset")}>
                 {Object.keys(field.arrayFields!).map((subName) => {
