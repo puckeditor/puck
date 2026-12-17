@@ -73,6 +73,10 @@
   .Puck--hidePlugins .PuckLayout-inner {
     --puck-pluginbar-width: 0;
   }
+
+  .Puck--hidePlugins .PuckLayout-nav {
+    display: none;
+  }
 }
 
 .PuckLayout--mounted .PuckLayout-inner {

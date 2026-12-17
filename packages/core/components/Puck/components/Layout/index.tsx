@@ -1,16 +1,10 @@
-import {
-  ReactElement,
-  ReactNode,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useState,
-} from "react";
+import { ReactElement, ReactNode, useEffect, useMemo, useState } from "react";
 import { getClassNameFactory } from "../../../../lib";
 import { IframeConfig, UiState } from "../../../../types";
 import { usePropsContext } from "../..";
 import styles from "./styles.module.css";
 import { useInjectUiCss } from "../../../../lib/use-inject-css";
+import { useBrowserLayoutEffect } from "../../../../lib/use-browser-layout-effect";
 import { useAppStore, useAppStoreApi } from "../../../../store";
 import { useMessage } from "../../../../lib/use-message";
 import { DefaultOverride } from "../../../DefaultOverride";
@@ -26,7 +20,7 @@ import { useSidebarResize } from "../../../../lib/use-sidebar-resize";
 import { FrameProvider } from "../../../../lib/frame-context";
 import { Sidebar } from "../Sidebar";
 import { useDeleteHotkeys } from "../../../../lib/use-delete-hotkeys";
-import { MenuItem, Nav } from "../Nav";
+import { NavItem, Nav } from "../Nav";
 import { IconButton } from "../../../IconButton";
 import { Maximize2, Minimize2, ToyBrick } from "lucide-react";
 import { PluginInternal } from "../../../../types/Internal";
@@ -38,8 +32,6 @@ import { normalizeIframeConfig } from "../../../../lib/style-config";
 const getClassName = getClassNameFactory("Puck", styles);
 const getLayoutClassName = getClassNameFactory("PuckLayout", styles);
 const getPluginTabClassName = getClassNameFactory("PuckPluginTab", styles);
-const useBrowserLayoutEffect =
-  typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 const FieldSideBar = () => {
   const pageLabel = useMessage("label-page");
@@ -58,16 +50,25 @@ const FieldSideBar = () => {
 };
 
 const PluginTab = ({
+  id,
+  tabId,
   children,
   visible,
   mobileOnly,
 }: {
+  id: string;
+  tabId?: string;
   children: ReactNode;
   visible: boolean;
   mobileOnly?: boolean;
 }) => {
   return (
-    <div className={getPluginTabClassName({ visible, mobileOnly })}>
+    <div
+      id={id}
+      role={tabId ? "tabpanel" : undefined}
+      aria-labelledby={tabId}
+      className={getPluginTabClassName({ visible, mobileOnly })}
+    >
       <div className={getPluginTabClassName("body")}>{children}</div>
     </div>
   );
@@ -199,7 +200,7 @@ export const Layout = ({ children }: { children?: ReactNode }) => {
   const pluginItems = useMemo(() => {
     const details: Record<
       string,
-      MenuItem & {
+      NavItem & {
         render: () => ReactElement;
         mobilePanelHeight: "toggle" | "min-content";
       }
@@ -231,6 +232,11 @@ export const Layout = ({ children }: { children?: ReactNode }) => {
           delete details[plugin.name];
         }
 
+        // Remove any whitespace from the plugin name
+        const idName = plugin.name.replace(/\s+/g, "+");
+
+        const isSelected = currentPlugin === plugin.name;
+
         details[plugin.name] = {
           label: plugin.label ?? plugin.name,
           icon: plugin.icon ?? <ToyBrick />,
@@ -250,11 +256,14 @@ export const Layout = ({ children }: { children?: ReactNode }) => {
               }
             }
           },
-          isActive: leftSideBarVisible && currentPlugin === plugin.name,
+          isActive: leftSideBarVisible && isSelected,
+          isSelected,
           render: plugin.render,
           mobilePanelHeight: plugin.mobilePanelHeight ?? "toggle",
           mobileOnly: hasLegacySideBarPlugin || plugin.mobileOnly,
           desktopOnly: plugin.name === "legacy-side-bar" || plugin.desktopOnly,
+          id: `puck-pluginrail-${instanceId}-tab-${idName}`,
+          panelId: `puck-pluginrail-${instanceId}-tabpanel-${idName}`,
         };
       }
     });
@@ -268,6 +277,7 @@ export const Layout = ({ children }: { children?: ReactNode }) => {
     blocksLabel,
     outlineLabel,
     fieldsLabel,
+    instanceId,
   ]);
 
   const activePlugin = currentPlugin ?? Object.keys(pluginItems)[0];
@@ -292,6 +302,7 @@ export const Layout = ({ children }: { children?: ReactNode }) => {
   // Title follows the icon/action: collapse when expanded, expand otherwise.
   const maximizeLabel = useMessage("layout-maximize");
   const minimizeLabel = useMessage("layout-minimize");
+  const pluginBarLabel = useMessage("plugin-bar-label");
 
   return (
     <div
@@ -334,6 +345,7 @@ export const Layout = ({ children }: { children?: ReactNode }) => {
                   <div className={getLayoutClassName("nav")}>
                     <Nav
                       items={pluginItems}
+                      label={pluginBarLabel}
                       mobileActions={
                         leftSideBarVisible &&
                         mobilePanelHeightMode === "toggle" && (
@@ -368,9 +380,15 @@ export const Layout = ({ children }: { children?: ReactNode }) => {
                     onResizeEnd={handleLeftSidebarResizeEnd}
                   >
                     {Object.entries(pluginItems).map(
-                      ([id, { mobileOnly, render: Render, label }]) => (
+                      ([
+                        id,
+                        { mobileOnly, render: Render, id: tabId, panelId },
+                      ]) => (
                         <PluginTab
                           key={id}
+                          id={panelId}
+                          // The legacy tab is never visible, so its panel isn't a tabpanel
+                          tabId={id === "legacy-side-bar" ? undefined : tabId}
                           visible={currentPlugin === id}
                           mobileOnly={mobileOnly}
                         >

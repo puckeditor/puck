@@ -86,6 +86,7 @@ export const defaultDictionary = {
   "plugin-outline": "Outline",
   "plugin-fields": "Fields",
   "plugin-components": "Components",
+  "plugin-bar-label": "Plugins",
   // Layout
   "layout-maximize": "maximize",
   "layout-minimize": "minimize",
