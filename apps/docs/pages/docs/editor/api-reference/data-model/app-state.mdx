@@ -26,6 +26,7 @@ The current state of the Puck editor interface.
 | ----------------------------------------------- | ----------------------------------------------------- | ----------------------------- |
 | [`arrayState`](#uiarraystate)                   | `{}`                                                  | Object                        |
 | [`componentList`](#uicomponentlist)             | `{ typography: { components: [ "HeadingBlock" ] } }`  | Object                        |
+| [`componentListQuery`](#uicomponentlistquery)   | `"heading"`                                           | String                        |
 | [`expandedFieldGroups`](#uiexpandedfieldgroups) | `{ appearance: true }`                                | Object                        |
 | [`field.focus`](#uifieldfocus)                  | `"title"`                                             | String                        |
 | [`fieldTab`](#uifieldtab)                       | `"style"`                                             | String \| Number              |
@@ -67,6 +68,12 @@ Whether or not the category is visible in the side bar.
 #### `ui.componentList[key].expanded`
 
 Whether or not the category is expanded in the side bar.
+
+---
+
+### `ui.componentListQuery`
+
+The text to filter the list of components by in the component drawer. When set, the drawer shows only the components whose label or key contains the given text (case-insensitive).
 
 ---
 
