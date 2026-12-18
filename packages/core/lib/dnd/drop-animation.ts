@@ -108,6 +108,116 @@ export const runFallbackDropAnimation: DropAnimationFunction = ({
     });
 };
 
+type StyleProperty = "visibility" | "opacity";
+
+type SharedHide = {
+  prevValue: string;
+  prevPriority: string;
+  refs: number;
+};
+
+// Shared across concurrent glides. Without ref-counting, a second glide hiding
+// an element the first glide already hid would snapshot the first glide's value
+// as the "original" and restore to it on cleanup, leaving the element hidden.
+const sharedHides = new WeakMap<HTMLElement, Map<StyleProperty, SharedHide>>();
+
+const releaseHide = (node: HTMLElement, property: StyleProperty) => {
+  const byProperty = sharedHides.get(node);
+  const record = byProperty?.get(property);
+
+  if (!record) return;
+
+  record.refs -= 1;
+  if (record.refs > 0) return;
+
+  if (record.prevValue === "") {
+    node.style.removeProperty(property);
+  } else {
+    node.style.setProperty(property, record.prevValue, record.prevPriority);
+  }
+  byProperty?.delete(property);
+};
+
+// Acquires one hide of `property` on `el`. The returned release restores the
+// original inline declaration only once every glide sharing the hide is done.
+const acquireHide = (
+  el: Element | null | undefined,
+  property: StyleProperty,
+  value: string
+): (() => void) => {
+  // Duck-type rather than `instanceof HTMLElement`: the canvas lives in a
+  // preview iframe whose elements belong to another window realm.
+  if (!el || !(el as HTMLElement).style) return () => undefined;
+  const node = el as HTMLElement;
+
+  let byProperty = sharedHides.get(node);
+  if (!byProperty) {
+    byProperty = new Map();
+    sharedHides.set(node, byProperty);
+  }
+
+  const existing = byProperty.get(property);
+  if (existing) {
+    existing.refs += 1;
+    return () => releaseHide(node, property);
+  }
+
+  byProperty.set(property, {
+    prevValue: node.style.getPropertyValue(property),
+    prevPriority: node.style.getPropertyPriority(property),
+    refs: 1,
+  });
+  node.style.setProperty(property, value, "important");
+
+  return () => releaseHide(node, property);
+};
+
+/**
+ * Tracks the inline hides owned by a single glide so each element/property is
+ * acquired once even when reconciliation runs repeatedly.
+ */
+const createGlideHider = () => {
+  const releases: Array<() => void> = [];
+  const seen = new WeakMap<HTMLElement, Set<StyleProperty>>();
+
+  const hide = (
+    el: Element | null | undefined,
+    property: StyleProperty,
+    value: string
+  ) => {
+    if (!el || !(el as HTMLElement).style) return;
+    const node = el as HTMLElement;
+
+    let properties = seen.get(node);
+    if (!properties) {
+      properties = new Set();
+      seen.set(node, properties);
+    }
+    if (properties.has(property)) return;
+    properties.add(property);
+
+    releases.push(acquireHide(node, property, value));
+  };
+
+  const hideAll = (
+    doc: Document,
+    selector: string,
+    property: StyleProperty,
+    value: string
+  ) => {
+    doc
+      .querySelectorAll<HTMLElement>(selector)
+      .forEach((el) => hide(el, property, value));
+  };
+
+  const restore = () => {
+    for (const release of releases) release();
+    releases.length = 0;
+  };
+
+  return { hide, hideAll, restore };
+};
+
 /**
  * Runs the `"static"` drop animation.
  *
@@ -138,6 +248,7 @@ export const runTargetDropAnimation = ({
   copy.removeAttribute("popover");
   copy.removeAttribute("data-puck-component");
   copy.removeAttribute("data-puck-dnd");
+  copy.removeAttribute("data-puck-overlay");
   copy.removeAttribute("data-dnd-dragging");
   copy.setAttribute("inert", "true");
 
@@ -156,22 +267,52 @@ export const runTargetDropAnimation = ({
     zIndex: "2147483647",
   });
 
-  const hideStyle = targetDoc.createElement("style");
-  hideStyle.textContent = `
-    ${
-      itemId
-        ? `${getComponentSelector(itemId)} { visibility: hidden !important; }`
-        : ""
-    }
-    [data-puck-overlay] { opacity: 0 !important; }
-  `;
+  const hider = createGlideHider();
+  // Component selectors that must stay hidden for the whole glide. The source
+  // id is known up front; the committed id is added once the item renders.
+  const componentSelectors: string[] = [];
+  if (itemId) {
+    componentSelectors.push(getComponentSelector(itemId));
+  }
 
-  targetDoc.head.appendChild(hideStyle);
+  const OVERLAY_SELECTOR = "[data-puck-overlay]";
+
+  // Re-applies the hides to every currently matching node. This is the CSSOM
+  // counterpart of the old persistent selector rule.
+  const syncHidden = () => {
+    for (const selector of componentSelectors) {
+      hider.hideAll(targetDoc, selector, "visibility", "hidden");
+    }
+    hider.hideAll(targetDoc, OVERLAY_SELECTOR, "opacity", "0");
+  };
+
+  syncHidden();
+
+  // React can unmount/remount the target (cross-zone moves key children by id
+  // under different zone parents) and the action overlay can mount after the
+  // commit frame. Keep those newly inserted matching nodes hidden until cleanup.
+  const ObserverCtor =
+    targetDoc.defaultView?.MutationObserver ??
+    (typeof MutationObserver !== "undefined" ? MutationObserver : undefined);
+  const observer = ObserverCtor
+    ? new ObserverCtor(() => syncHidden())
+    : undefined;
+  observer?.observe(targetDoc.documentElement, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["data-puck-component", "data-puck-overlay"],
+  });
+
   overlayDoc.body.appendChild(copy);
 
+  let cleanedUp = false;
   const cleanup = () => {
+    if (cleanedUp) return;
+    cleanedUp = true;
+    observer?.disconnect();
     copy.remove();
-    hideStyle.remove();
+    hider.restore();
   };
 
   waitForCommit(
@@ -190,15 +331,17 @@ export const runTargetDropAnimation = ({
         return;
       }
 
+      // Hide the committed node immediately. On a cross-zone move this is a
+      // freshly remounted node, so it may differ from the one hidden at start.
+      hider.hide(committed, "visibility", "hidden");
       const committedId = committed.getAttribute("data-puck-component");
-
-      if (!itemId && committedId) {
-        hideStyle.textContent += `
-          ${getComponentSelector(
-            committedId
-          )} { visibility: hidden !important; }
-        `;
+      if (committedId) {
+        const selector = getComponentSelector(committedId);
+        if (!componentSelectors.includes(selector)) {
+          componentSelectors.push(selector);
+        }
       }
+      syncHidden();
 
       const final = getRectInDocument(committed, overlayDoc);
 
