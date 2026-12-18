@@ -37,6 +37,11 @@
 }
 
 .NavItem-link {
+  appearance: none;
+  background: none;
+  border: none;
+  font: inherit;
+  margin: 0;
   text-align: center;
   align-items: center;
   color: var(--puck-pluginbar-color-text, var(--puck-color-text-secondary));
@@ -52,7 +57,7 @@
 
 @media (min-width: 638px) {
   .NavItem-link {
-    width: auto;
+    width: 100%;
   }
 }
 
@@ -122,6 +127,12 @@
       var(--puck-color-interactive)
     );
   }
+}
+
+/* Inset, because the scrolling list clips anything outside the items */
+.NavItem-link:focus-visible {
+  outline: var(--puck-border-width-focus) solid var(--puck-color-focus-ring);
+  outline-offset: calc(var(--puck-border-width-focus) * -1);
 }
 
 .NavItem:not(.NavItem--active) > .NavItem-link:hover {

@@ -1,11 +1,9 @@
 import {
   createContext,
-  KeyboardEvent,
   ReactNode,
   useCallback,
   useContext,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -16,8 +14,12 @@ import sortElementsByPosition from "../../lib/dom/sort-elements-by-position";
 import containsDataAttr from "../../lib/dom/node-contains-data-attr";
 import getClassNameFactory from "../../lib/get-class-name-factory";
 import { useSafeId } from "../../lib/use-safe-id";
+import { useBrowserLayoutEffect } from "../../lib/use-browser-layout-effect";
 
 import styles from "./styles.module.css";
+import { useKeyboardTabs } from "./use-keyboard-tabs";
+
+export * from "./use-keyboard-tabs";
 
 const getClassName = getClassNameFactory("Tabs", styles);
 const getTabClassName = getClassNameFactory("Tabs-tab", styles);
@@ -126,7 +128,7 @@ export const Tabs = ({ value, onChange, children }: TabsProps) => {
 
   // Watch for tab panels moving in the tab panel DOM to detect tab reordering and sync with state.
   // (Tabs that move in the DOM might not remount so we need an observer)
-  useLayoutEffect(() => {
+  useBrowserLayoutEffect(() => {
     // Don't reorder if there is only one tab, or if there's no panel to observe.
     if (!canReorder || !panelRef.current) return;
 
@@ -156,7 +158,7 @@ export const Tabs = ({ value, onChange, children }: TabsProps) => {
   const selected = tabs[selectedIndex]?.value;
 
   // Suggest the first tab when none matches the current value
-  useLayoutEffect(() => {
+  useBrowserLayoutEffect(() => {
     const current = latestTabs.current;
 
     if (current.length === 0 || current.some((tab) => tab.value === value)) {
@@ -177,33 +179,13 @@ export const Tabs = ({ value, onChange, children }: TabsProps) => {
     }
   }, [tabs]);
 
-  const selectTab = (tabValue: TabValue) =>
-    onChange(tabValue, { reason: "selected" });
-
-  // Handle keyboard navigation for the tab list
-  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    const count = tabs.length;
-
-    // Get the new selected tab index
-    const nextIndex = {
-      ArrowRight: (selectedIndex + 1) % count,
-      ArrowLeft: (selectedIndex - 1 + count) % count,
-      Home: 0,
-      End: count - 1,
-    }[e.key];
-
-    if (nextIndex === undefined) return;
-
-    e.preventDefault();
-
-    // Select the new tab
-    selectTab(tabs[nextIndex].value);
-
-    // Update the focus to the new tab in DOM
-    e.currentTarget
-      .querySelectorAll<HTMLElement>('[role="tab"]')
-      [nextIndex]?.focus();
-  };
+  const { getListProps, getTabProps } = useKeyboardTabs({
+    count: tabs.length,
+    orientation: "horizontal",
+    activeIndex: selectedIndex,
+    mode: "auto",
+    onSelectTab: (index) => onChange(tabs[index].value, { reason: "selected" }),
+  });
 
   const tabsContextValue: TabsContextValue = useMemo(
     () => ({ selected, register }),
@@ -221,7 +203,7 @@ export const Tabs = ({ value, onChange, children }: TabsProps) => {
           role="tablist"
           data-puck-tablist
           className={getClassName("list")}
-          onKeyDown={onKeyDown}
+          {...getListProps()}
         >
           {tabs.map((tab, index) => {
             const isSelected = index === selectedIndex;
@@ -234,9 +216,8 @@ export const Tabs = ({ value, onChange, children }: TabsProps) => {
                 role="tab"
                 aria-selected={isSelected}
                 aria-controls={panelId}
-                tabIndex={isSelected ? 0 : -1}
                 className={getTabClassName({ selected: isSelected })}
-                onClick={() => selectTab(tab.value)}
+                {...getTabProps(index)}
               >
                 {tab.label}
               </button>
@@ -276,7 +257,7 @@ export const Tab = ({ label, value = label, children }: TabProps) => {
 
   const register = tabsList.register;
 
-  useLayoutEffect(() => {
+  useBrowserLayoutEffect(() => {
     // Don't register empty values
     if (!tabPanelRef.current || value === "") return;
 
