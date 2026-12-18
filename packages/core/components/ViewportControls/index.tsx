@@ -147,6 +147,7 @@ export const ViewportControls = ({
 
   const zoomOutLabel = useMessage("viewport-zoom-out");
   const zoomInLabel = useMessage("viewport-zoom-in");
+  const zoomLevelLabel = useMessage("viewport-zoom-level");
   const toggleMenuLabel = useMessage("viewport-toggle-menu");
 
   return (
@@ -208,6 +209,8 @@ export const ViewportControls = ({
             <div className={getClassName("divider")} />
             <select
               className={getClassName("zoomSelect")}
+              title={zoomLevelLabel}
+              aria-label={zoomLevelLabel}
               value={zoom.toString()}
               onChange={(e) => {
                 onZoom(parseFloat(e.currentTarget.value));
