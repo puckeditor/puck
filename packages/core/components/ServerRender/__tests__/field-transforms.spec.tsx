@@ -429,3 +429,59 @@ describe("ServerRender root prop resolution", () => {
     expect(html).not.toContain("onerror");
   });
 });
+
+// puckeditor/puck#1560: metadata keys named like a component's fields
+describe("ServerRender metadata", () => {
+  it("does not transform metadata keys that match the component's fields", () => {
+    const received: { root?: any; header?: any } = {};
+
+    const config: Config = {
+      root: {
+        fields: { title: { type: "text" } },
+        render: ({ title, puck, children }: any) => {
+          received.root = puck.metadata;
+
+          return (
+            <main>
+              <span>{title}</span>
+              {children}
+            </main>
+          );
+        },
+      },
+      components: {
+        Header: {
+          fields: { title: { type: "text" } },
+          render: ({ title, puck }: any) => {
+            received.header = puck.metadata;
+
+            return <h1>{title}</h1>;
+          },
+        },
+      },
+    };
+
+    const data: Data<DefaultComponents, any> = {
+      root: { props: { title: "Root title" } },
+      content: [{ type: "Header", props: { id: "header-1", title: "Hello" } }],
+    };
+
+    const html = renderToString(
+      <Render
+        config={config}
+        data={data}
+        metadata={{ title: "meta" }}
+        fieldTransforms={{ text: ({ value }) => <mark>{value}</mark> }}
+      />
+    );
+
+    // Compare primitives: a transformed value is a React element, which
+    // jest can't print in a diff
+    expect(received.root.title).toBe("meta");
+    expect(received.header.title).toBe("meta");
+
+    // The fields themselves are still transformed
+    expect(html).toContain("<span><mark>Root title</mark></span>");
+    expect(html).toContain("<h1><mark>Hello</mark></h1>");
+  });
+});

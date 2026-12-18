@@ -44,8 +44,28 @@ function DropZoneRenderItem({
 }: DropZoneRenderItemProps) {
   const Component = config.components[item.type];
 
-  const props = {
-    ...item.props,
+  const mappedProps = useRenderProps(
+    config,
+    item,
+    (slotProps) => (
+      <SlotRenderPure
+        {...slotProps}
+        config={config}
+        metadata={metadata}
+        fieldTransforms={fieldTransforms}
+      />
+    ),
+    fieldTransforms
+  );
+
+  if (!Component) {
+    return null;
+  }
+
+  // Attach `puck` after field mapping, so metadata isn't walked as if it were
+  // the component's own fields
+  const renderProps = {
+    ...mappedProps,
     puck: {
       renderDropZone: ({ zone }: { zone: string }) => (
         <DropZoneRender
@@ -62,25 +82,6 @@ function DropZoneRenderItem({
       isEditing: false,
     },
   };
-
-  const renderItem = { ...item, props };
-  const renderProps = useRenderProps(
-    config,
-    renderItem,
-    (slotProps) => (
-      <SlotRenderPure
-        {...slotProps}
-        config={config}
-        metadata={metadata}
-        fieldTransforms={fieldTransforms}
-      />
-    ),
-    fieldTransforms
-  );
-
-  if (!Component) {
-    return null;
-  }
 
   return <Component.render {...renderProps} />;
 }
@@ -148,6 +149,28 @@ export function Render<
 
   const props = {
     ...rootProps,
+    title,
+    id: "puck-root",
+  };
+
+  const mappedProps = useRenderProps(
+    config,
+    { type: "root", props },
+    (props) => (
+      <SlotRenderPure
+        {...props}
+        config={config}
+        metadata={metadata}
+        fieldTransforms={fieldTransforms}
+      />
+    ),
+    fieldTransforms
+  );
+
+  // Attach `puck` after field mapping, so metadata isn't walked as if it were
+  // the root's own fields
+  const renderProps = {
+    ...mappedProps,
     puck: {
       renderDropZone: ({ zone }: { zone: string }) => (
         <DropZoneRender
@@ -162,24 +185,8 @@ export function Render<
       dragRef: null,
       metadata,
     },
-    title,
     editMode: false,
-    id: "puck-root",
   };
-
-  const renderProps = useRenderProps(
-    config,
-    { type: "root", props },
-    (props) => (
-      <SlotRenderPure
-        {...props}
-        config={config}
-        metadata={metadata}
-        fieldTransforms={fieldTransforms}
-      />
-    ),
-    fieldTransforms
-  );
 
   if (config.root?.render) {
     return (
