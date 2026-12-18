@@ -45,8 +45,16 @@
 }
 
 .OutlineListItem--clickable {
+  background: none;
+  border: 0;
+  color: inherit;
   cursor: pointer;
+  display: block;
+  font: inherit;
+  padding: 0;
+  text-align: start;
   transition: color var(--puck-duration-fast) var(--puck-ease-exit);
+  width: 100%;
 }
 
 .OutlineListItem--clickable:focus-visible {

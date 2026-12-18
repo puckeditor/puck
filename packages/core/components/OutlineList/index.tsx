@@ -9,25 +9,25 @@ export const OutlineList = ({ children }: { children: ReactNode }) => {
   return <ul className={getClassName()}>{children}</ul>;
 };
 
-// eslint-disable-next-line react/display-name
-OutlineList.Clickable = ({ children }: { children: ReactNode }) => (
-  <div className={getClassNameItem({ clickable: true })}>{children}</div>
-);
-
-// eslint-disable-next-line react/display-name
-OutlineList.Item = ({
+const OutlineListClickable = ({
   children,
   onClick,
 }: {
   children: ReactNode;
-  onClick?: (e: SyntheticEvent) => void;
-}) => {
-  return (
-    <li
-      className={getClassNameItem({ clickable: !!onClick })}
-      onClick={onClick}
-    >
-      {children}
-    </li>
-  );
+  onClick: (e: SyntheticEvent) => void;
+}) => (
+  <button
+    type="button"
+    className={getClassNameItem({ clickable: true })}
+    onClick={onClick}
+  >
+    {children}
+  </button>
+);
+
+const OutlineListItem = ({ children }: { children: ReactNode }) => {
+  return <li className={getClassNameItem()}>{children}</li>;
 };
+
+OutlineList.Clickable = OutlineListClickable;
+OutlineList.Item = OutlineListItem;
