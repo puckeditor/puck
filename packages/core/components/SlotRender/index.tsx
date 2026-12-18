@@ -21,7 +21,9 @@ export const ContextSlotRender = ({
       const contentIds =
         indexes.zones[`${componentId}:${zone}`]?.contentIds ?? [];
 
-      return contentIds.map((contentId) => indexes.nodes[contentId].flatData);
+      // Use the full data, not flatData: SlotRenderPure renders each child
+      // as-is, so it needs nested props and its own slot content intact.
+      return contentIds.map((contentId) => indexes.nodes[contentId].data);
     })
   );
 
