@@ -104,6 +104,8 @@ Return a promise with a list of objects to be rendered in a tabular format via t
 
 The table will only render strings and numbers.
 
+The first column rendered in the table will be used as each row's accessible label.
+
 ```tsx {7-14} copy
 const config = {
   components: {
@@ -480,6 +482,8 @@ const config = {
 ### `mapRow(item)`
 
 Modify the shape of the item before rendering it in the table. This will not affect the selected data.
+
+The first column will be used as the row's accessible label. Avoid interactive elements (e.g. `<button>`, `<a>`) and non-text content (e.g. images).
 
 ```tsx {13} copy
 const config = {
