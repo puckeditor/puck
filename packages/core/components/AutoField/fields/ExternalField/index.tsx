@@ -46,7 +46,7 @@ export const ExternalField = ({
       el="div"
     >
       <ExternalInput
-        name={name}
+        label={label || name}
         field={{
           ...validField,
           // DEPRECATED
