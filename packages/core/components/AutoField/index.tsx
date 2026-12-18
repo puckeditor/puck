@@ -1,5 +1,5 @@
 import getClassNameFactory from "../../lib/get-class-name-factory";
-import { Field, FieldProps, UiState } from "../../types";
+import { Field, FieldProps, SlotField, UiState } from "../../types";
 
 import styles from "./styles.module.css";
 import {
@@ -353,13 +353,20 @@ function AutoFieldPublicInternal<
   return <AutoFieldInternal<ValueType, FieldType> {...internalProps} />;
 }
 
+// Slot fields can't be rendered by AutoField
+type AutoFieldField<Props extends any = any> = Omit<
+  Exclude<Field<Props>, SlotField>,
+  "label"
+>;
+
 export function AutoField<
   ValueType = any,
-  FieldType extends FieldNoLabel<ValueType> = FieldNoLabel<ValueType>
+  FieldType extends AutoFieldField<ValueType> = AutoFieldField<ValueType>
 >(props: FieldProps<FieldType, ValueType> & { value: any }) {
   const id = useSafeId();
 
-  if (props.field.type === "slot") {
+  // Still guard against untyped callers
+  if ((props.field as Field).type === "slot") {
     return null;
   }
 
