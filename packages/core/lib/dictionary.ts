@@ -78,6 +78,7 @@ export const defaultDictionary = {
   "viewport-zoom-in": "Zoom viewport in",
   "viewport-zoom-out": "Zoom viewport out",
   "viewport-zoom-auto": "{zoom}% (Auto)",
+  "viewport-zoom-select": "Zoom level",
   "viewport-toggle-menu": "Toggle viewport menu",
   "viewport-switch": "Switch to {label} viewport",
   "viewport-switch-default": "Switch viewport",
