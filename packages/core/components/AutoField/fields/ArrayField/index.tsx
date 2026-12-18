@@ -357,6 +357,7 @@ export const ArrayField = ({
     setUi(mapArrayStateToUi(newArrayState), false);
   }, [numItems]);
 
+  const addLabel = useMessage("field-arrayitem-add", { label: label || name });
   const duplicateLabel = useMessage("field-arrayitem-duplicate");
   const deleteLabel = useMessage("field-arrayitem-delete");
 
@@ -534,6 +535,8 @@ export const ArrayField = ({
             <button
               type="button"
               className={getClassName("addButton")}
+              title={addLabel}
+              aria-label={addLabel}
               onClick={() => {
                 if (isDraggingAny) return;
 
