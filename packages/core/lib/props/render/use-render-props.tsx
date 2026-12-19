@@ -1,5 +1,6 @@
 // This file should avoid importing any non RSC friendly code (state, effects, context, etc.), as it is used in both RSC and CSR contexts.
-import { ReactNode } from "react";
+import * as React from "react";
+import { ReactNode, useMemo } from "react";
 
 import {
   ComponentData,
@@ -11,13 +12,39 @@ import {
 import { DropZoneProps } from "../../../components/DropZone/types";
 
 import { useFieldTransforms } from "../../field-transforms/use-field-transforms";
-import { getSlotTransform } from "../../field-transforms/default-transforms/slot-transform";
+import {
+  getSlotTransform,
+  SlotCache,
+} from "../../field-transforms/default-transforms/slot-transform";
 import { useRichtextProps } from "../../../components/RichTextEditor/lib/use-richtext-props";
 
 const EMPTY_FIELD_CONFIG = {} as const;
 
+// Not in Server Components (no effects there, and nothing to tell: they render once)
+const useCommitEffect: typeof React.useLayoutEffect | undefined =
+  (React as any).useLayoutEffect;
+
+/** After this component renders: tell the slots whose content changed (those that rendered with it were already up to date) */
+function useTellSlots(cache: SlotCache) {
+  if (useCommitEffect) {
+    useCommitEffect(() => {
+      for (const key in cache) {
+        const entry = cache[key];
+
+        if (entry.told === entry.content) continue;
+
+        entry.told = entry.content;
+        entry.listeners.forEach((listener) => listener());
+      }
+    });
+  }
+}
+
 /**
  * Returns the transformed props for a component to use in rendered pages, applying all relevant field transforms (slots, richtext, etc.).
+ *
+ * EXPERIMENT: keeps a per-instance `SlotCache` so a slot is the same component for the life of the component
+ * instance, preventing a change to a node's own props from remounting its slots.
  *
  * @param config The Puck config used to build the item.
  * @param component The component or root data to resolve props for as it comes from the JSON data.
@@ -34,14 +61,21 @@ function useRenderProps<
   renderSlot: (dzProps: DropZoneProps & { content: Content }) => ReactNode,
   fieldTransforms?: FieldTransforms
 ): T["props"] {
+  const cache = useMemo<SlotCache>(() => ({}), []);
+
   // Apply all transforms
   const transformedProps: T["props"] = useFieldTransforms(
     config,
     component as ComponentData,
-    { ...getSlotTransform(renderSlot), ...fieldTransforms },
+    {
+      ...getSlotTransform(renderSlot, renderSlot, cache),
+      ...fieldTransforms,
+    },
     undefined,
     true
   );
+
+  useTellSlots(cache);
 
   const isRoot = !("type" in component) || component.type === "root";
 
