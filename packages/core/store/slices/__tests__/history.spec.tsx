@@ -40,7 +40,7 @@ describe("history slice", () => {
   });
 
   describe("record()", () => {
-    it("tracks the history", () => {
+    it("tracks the history", async () => {
       jest.spyOn(appStore.getState(), "dispatch");
       // register an initial set of histories
       renderHook(() =>
@@ -59,7 +59,7 @@ describe("history slice", () => {
         });
       });
 
-      waitFor(() => {
+      await waitFor(() => {
         const { histories } = appStore.getState().history;
         expect(histories.length).toBe(2);
         expect(histories[1].state.data.root.props?.title).toBe("Hello, world");
@@ -252,6 +252,113 @@ describe("history slice", () => {
       // If your final code checks bounds, you'd expect no dispatch. Adjust the check as needed:
       expect(appStore.getState().dispatch).toHaveBeenCalledTimes(1); // or 0 if you disallow out-of-bounds fully
       expect(appStore.getState().history.index).toBe(5);
+    });
+  });
+
+  describe("pending record cancellation", () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it("cancels a pending record() timer on back()", () => {
+      renderHook(() =>
+        useRegisterHistorySlice(appStore, {
+          histories: [
+            { id: "0", state: { ...defaultAppState, data: "A" } },
+            { id: "1", state: { ...defaultAppState, data: "B" } },
+          ],
+          index: 1,
+          initialAppState: defaultAppState,
+        })
+      );
+
+      act(() => {
+        appStore.getState().history.record({ ...defaultAppState, data: "C" });
+        appStore.getState().history.back();
+        jest.advanceTimersByTime(300);
+      });
+
+      const { histories, index } = appStore.getState().history;
+      expect(index).toBe(0);
+      expect(histories.map((h) => h.state.data)).toEqual(["A", "B"]);
+    });
+
+    it("cancels a pending record() timer on forward()", () => {
+      renderHook(() =>
+        useRegisterHistorySlice(appStore, {
+          histories: [
+            { id: "0", state: { ...defaultAppState, data: "A" } },
+            { id: "1", state: { ...defaultAppState, data: "B" } },
+          ],
+          index: 0,
+          initialAppState: defaultAppState,
+        })
+      );
+
+      act(() => {
+        appStore.getState().history.record({ ...defaultAppState, data: "C" });
+        appStore.getState().history.forward();
+        jest.advanceTimersByTime(300);
+      });
+
+      const { histories, index } = appStore.getState().history;
+      expect(index).toBe(1);
+      expect(histories.map((h) => h.state.data)).toEqual(["A", "B"]);
+    });
+
+    it("cancels a pending record() timer on setHistories()", () => {
+      renderHook(() =>
+        useRegisterHistorySlice(appStore, {
+          histories: [{ id: "0", state: { ...defaultAppState, data: "A" } }],
+          index: 0,
+          initialAppState: defaultAppState,
+        })
+      );
+
+      act(() => {
+        appStore
+          .getState()
+          .history.record({ ...defaultAppState, data: "stale" });
+        appStore
+          .getState()
+          .history.setHistories([
+            { id: "1", state: { ...defaultAppState, data: "One" } },
+          ]);
+        jest.advanceTimersByTime(300);
+      });
+
+      const { histories, index } = appStore.getState().history;
+      expect(index).toBe(0);
+      expect(histories.map((h) => h.state.data)).toEqual(["One"]);
+    });
+
+    it("cancels a pending record() timer on setHistoryIndex()", () => {
+      renderHook(() =>
+        useRegisterHistorySlice(appStore, {
+          histories: [
+            { id: "0", state: { ...defaultAppState, data: "A" } },
+            { id: "1", state: { ...defaultAppState, data: "B" } },
+          ],
+          index: 1,
+          initialAppState: defaultAppState,
+        })
+      );
+
+      act(() => {
+        appStore
+          .getState()
+          .history.record({ ...defaultAppState, data: "stale" });
+        appStore.getState().history.setHistoryIndex(0);
+        jest.advanceTimersByTime(300);
+      });
+
+      const { histories, index } = appStore.getState().history;
+      expect(index).toBe(0);
+      expect(histories.map((h) => h.state.data)).toEqual(["A", "B"]);
     });
   });
 });
