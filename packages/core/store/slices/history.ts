@@ -25,12 +25,18 @@ const EMPTY_HISTORY_INDEX = 0;
 function debounce(func: Function, timeout = 300) {
   let timer: NodeJS.Timeout;
 
-  return (...args: any) => {
+  const debounced = (...args: any) => {
     clearTimeout(timer);
     timer = setTimeout(() => {
       func(...args);
     }, timeout);
   };
+
+  debounced.cancel = () => {
+    clearTimeout(timer);
+  };
+
+  return debounced;
 }
 
 export type PuckHistory = {
@@ -97,6 +103,7 @@ export const createHistorySlice = (
     },
     currentHistory: () => get().history.histories[get().history.index],
     back: () => {
+      record.cancel();
       const { history, dispatch } = get();
 
       if (history.hasPast()) {
@@ -113,6 +120,7 @@ export const createHistorySlice = (
       }
     },
     forward: () => {
+      record.cancel();
       const { history, dispatch } = get();
 
       if (history.hasFuture()) {
@@ -124,6 +132,7 @@ export const createHistorySlice = (
       }
     },
     setHistories: (histories: History[]) => {
+      record.cancel();
       const { dispatch, history } = get();
 
       dispatch({
@@ -135,6 +144,7 @@ export const createHistorySlice = (
       set({ history: { ...history, histories, index: histories.length - 1 } });
     },
     setHistoryIndex: (index: number) => {
+      record.cancel();
       const { dispatch, history } = get();
 
       dispatch({
