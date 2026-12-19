@@ -5,6 +5,7 @@ import { RemoveAction } from "../actions";
 import { AppStore } from "../../store";
 import { PrivateAppState } from "../../types/Internal";
 import { walkAppState } from "../../lib/data/walk-app-state";
+import { getSelectorForId } from "../../lib/get-selector-for-id";
 
 export const removeAction = <UserData extends Data>(
   state: PrivateAppState<UserData>,
@@ -58,7 +59,21 @@ export const removeAction = <UserData extends Data>(
     delete newItemExpanded[id];
   });
 
-  newState.ui = { ...newState.ui, itemExpanded: newItemExpanded };
+  // The selector is a position, so keep it pointing at the same component.
+  // Deselect it if it was removed along with the item.
+  let itemSelector = state.ui.itemSelector;
+
+  const selectedId = itemSelector
+    ? getItem(itemSelector, state)?.props.id
+    : undefined;
+
+  if (selectedId) {
+    itemSelector = nodesToDelete.has(selectedId)
+      ? null
+      : getSelectorForId(newState, selectedId) ?? itemSelector;
+  }
+
+  newState.ui = { ...newState.ui, itemExpanded: newItemExpanded, itemSelector };
 
   return newState;
 };

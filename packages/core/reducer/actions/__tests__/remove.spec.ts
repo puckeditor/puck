@@ -1,6 +1,7 @@
 import { RemoveAction } from "../..";
 import { rootDroppableId } from "../../../lib/root-droppable-id";
 import { walkAppState } from "../../../lib/data/walk-app-state";
+import { ItemSelector } from "../../../lib/data/get-item";
 import { PrivateAppState } from "../../../types/Internal";
 import {
   defaultData,
@@ -493,23 +494,88 @@ describe("Reducer", () => {
       });
     });
 
-    it("should deselect the item", () => {
-      const newState = executeSequence(defaultState, [
-        () => ({
-          type: "insert",
-          componentType: "Comp",
-          destinationZone: "root:slot",
-          destinationIndex: 0,
-          id: "1",
-        }),
-        () => ({
-          type: "remove",
-          index: 0,
-          zone: "root:slot",
-        }),
-      ]);
+    describe("selection", () => {
+      const stateWithSelection = (
+        itemSelector: ItemSelector | null
+      ): PrivateAppState =>
+        walkAppState(
+          {
+            ...defaultState,
+            data: {
+              ...defaultData,
+              content: [
+                { type: "Comp", props: { id: "a", prop: "a" } },
+                { type: "Comp", props: { id: "b", prop: "b" } },
+                {
+                  type: "Comp",
+                  props: {
+                    id: "c",
+                    prop: "c",
+                    slot: [
+                      { type: "Comp", props: { id: "d", prop: "d" } },
+                      { type: "Comp", props: { id: "e", prop: "e" } },
+                    ],
+                  },
+                },
+              ],
+            },
+            ui: { ...defaultState.ui, itemSelector },
+          },
+          config
+        );
 
-      expect(newState.ui.itemSelector).toBeNull();
+      it("should deselect the item", () => {
+        const newState = reducer(
+          stateWithSelection({ zone: rootDroppableId, index: 1 }),
+          { type: "remove", index: 1, zone: rootDroppableId }
+        );
+
+        expect(newState.ui.itemSelector).toBeNull();
+      });
+
+      it("should deselect the item when its parent is removed", () => {
+        const newState = reducer(
+          stateWithSelection({ zone: "c:slot", index: 0 }),
+          { type: "remove", index: 2, zone: rootDroppableId }
+        );
+
+        expect(newState.ui.itemSelector).toBeNull();
+      });
+
+      it("should keep the item selected when an earlier sibling is removed", () => {
+        const newState = reducer(
+          stateWithSelection({ zone: rootDroppableId, index: 1 }),
+          { type: "remove", index: 0, zone: rootDroppableId }
+        );
+
+        expect(newState.ui.itemSelector).toEqual({
+          zone: rootDroppableId,
+          index: 0,
+        });
+        expect(newState.indexes.zones[rootDroppableId].contentIds[0]).toBe("b");
+      });
+
+      it("should keep the item selected when a later sibling is removed", () => {
+        const newState = reducer(
+          stateWithSelection({ zone: rootDroppableId, index: 0 }),
+          { type: "remove", index: 1, zone: rootDroppableId }
+        );
+
+        expect(newState.ui.itemSelector).toEqual({
+          zone: rootDroppableId,
+          index: 0,
+        });
+      });
+
+      it("should keep a nested item selected when an earlier sibling is removed", () => {
+        const newState = reducer(
+          stateWithSelection({ zone: "c:slot", index: 1 }),
+          { type: "remove", index: 0, zone: "c:slot" }
+        );
+
+        expect(newState.ui.itemSelector).toEqual({ zone: "c:slot", index: 0 });
+        expect(newState.indexes.zones["c:slot"].contentIds[0]).toBe("e");
+      });
     });
   });
 });
