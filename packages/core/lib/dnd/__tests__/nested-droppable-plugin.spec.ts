@@ -2,6 +2,7 @@ import type { DragDropManager } from "@dnd-kit/dom";
 
 import {
   findDeepestCandidate,
+  getPointerCollisions,
   getPointerTargetElement,
 } from "../NestedDroppablePlugin";
 import { GlobalPosition } from "../../global-position";
@@ -68,5 +69,86 @@ describe("getPointerTargetElement", () => {
       area: rootAreaId,
     });
     expect(elementsFromPoint).toHaveBeenCalledWith(-20, 40);
+  });
+});
+
+describe("getPointerCollisions", () => {
+  let originalElementsFromPoint: typeof document.elementsFromPoint;
+
+  beforeEach(() => {
+    originalElementsFromPoint = document.elementsFromPoint;
+  });
+
+  afterEach(() => {
+    document.body.innerHTML = "";
+    document.elementsFromPoint = originalElementsFromPoint;
+  });
+
+  const mockRect = (
+    element: Element,
+    rect: { left: number; top: number; width: number; height: number }
+  ) => {
+    element.getBoundingClientRect = () => ({
+      ...rect,
+      right: rect.left + rect.width,
+      bottom: rect.top + rect.height,
+      x: rect.left,
+      y: rect.top,
+      toJSON: () => ({}),
+    });
+  };
+
+  const setupStack = (
+    stack: Element[],
+    registry: Map<string, unknown>
+  ): { position: GlobalPosition; manager: DragDropManager } => {
+    const target = document.createElement("div");
+    document.body.appendChild(target);
+
+    document.elementsFromPoint = jest.fn(() => stack);
+
+    const position = new GlobalPosition(target, { x: 500, y: 500 });
+    const manager = {
+      registry: { droppables: registry },
+      dragOperation: { source: null },
+    } as unknown as DragDropManager;
+
+    return { position, manager };
+  };
+
+  it("maps nested dropzone elements to registered droppables", () => {
+    const deep = document.createElement("div");
+    deep.setAttribute("data-puck-dropzone", "Panel-2:items");
+    const outer = document.createElement("div");
+    outer.setAttribute("data-puck-dropzone", "Row-1:items");
+
+    mockRect(deep, { left: 100, top: 100, width: 800, height: 800 });
+    mockRect(outer, { left: 0, top: 0, width: 1000, height: 1000 });
+
+    const deepDroppable = { id: "Panel-2:items" };
+    const outerDroppable = { id: "Row-1:items" };
+    const registry = new Map([
+      ["Panel-2:items", deepDroppable],
+      ["Row-1:items", outerDroppable],
+    ]);
+
+    const { position, manager } = setupStack([deep, outer], registry);
+    const collisions = getPointerCollisions(position, manager);
+
+    expect(collisions).toEqual([deepDroppable, outerDroppable]);
+  });
+
+  it("skips dropzones outside the BUFFER-contracted box", () => {
+    const edge = document.createElement("div");
+    edge.setAttribute("data-puck-dropzone", "Panel-edge:items");
+    // Box far from the pointer at (500, 500); contraction by BUFFER keeps it out.
+    mockRect(edge, { left: 0, top: 0, width: 100, height: 100 });
+
+    const edgeDroppable = { id: "Panel-edge:items" };
+    const registry = new Map([["Panel-edge:items", edgeDroppable]]);
+
+    const { position, manager } = setupStack([edge], registry);
+
+    expect(getPointerCollisions(position, manager)).toEqual([]);
   });
 });

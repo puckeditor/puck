@@ -25,11 +25,18 @@ import { DragDropProvider } from "@dnd-kit/react";
 
 import { useAppStore, useAppStoreApi } from "../../store";
 import { getItem } from "../../lib/data/get-item";
-import { createNestedDroppablePlugin } from "../../lib/dnd/NestedDroppablePlugin";
+import {
+  createNestedDroppablePlugin,
+  findDeepestCandidate,
+  getPointerCollisions,
+  getPointerTargetElement,
+} from "../../lib/dnd/NestedDroppablePlugin";
+import { GlobalPosition } from "../../lib/global-position";
+import type { BubbledPointerEventType } from "../../lib/bubble-pointer-event";
 import { prepareCommitFlip } from "../../lib/dnd/flip-commit";
 import { resolveDndMode } from "../../lib/dnd/resolve-dnd-mode";
 import { getZoneContentIds } from "../../lib/get-zone-content-ids";
-import { getComponentSelector } from "../../lib/dom-selectors";
+import { getComponentSelector, getZoneSelector } from "../../lib/dom-selectors";
 import { insertComponent } from "../../lib/insert-component";
 import { moveComponent } from "../../lib/move-component";
 import { collisionStore } from "../../lib/dnd/collision/dynamic/store";
@@ -37,6 +44,7 @@ import {
   getCollisionPosition,
   getInsertIndex,
 } from "../../lib/dnd/get-insert-index";
+import { getNearestGapIndex } from "../../lib/dnd/nearest-gap";
 import { generateId } from "../../lib/generate-id";
 import { getDeepDir } from "../../lib/get-deep-dir";
 import { useSensors } from "../../lib/dnd/use-sensors";
@@ -375,6 +383,10 @@ const DragDropContextClient = ({
         plugins={plugins}
         sensors={sensors}
         onDragEnd={(event, manager) => {
+          // Drop resolution is final: stop any pending area-change debounce
+          // so it cannot commit a stale outer zone after the release.
+          cancelDb();
+
           stopLinePlaceholderScrollTracking();
 
           const entryEl = getFrame()?.querySelector("[data-puck-entry]");
@@ -400,10 +412,106 @@ const DragDropContextClient = ({
           // drags the source stays in its original zone, so the preview key
           // no longer matches the source's zone. Ghost previews only pin the
           // item visually and never describe the drop position.
-          const thisPreview: Preview | null =
+          let thisPreview: Preview | null =
             Object.values(previewIndex).find(
               (preview) => preview?.props.id === source.id && !preview.ghost
             ) ?? null;
+
+          // The deepest-zone enablement is debounced while the pointer moves
+          // (see AREA_CHANGE_DEBOUNCE_MS) to avoid flicker when crossing nested
+          // areas. If the user releases before that debounce fires, dnd-kit's
+          // final target and the preview above can still describe an outer
+          // zone. Resolve the zone under the release pointer synchronously and,
+          // for static (line-placeholder) drops, recompute the nearest gap
+          // index so the commit matches the pointer position. Pointer/keyboard
+          // paths without a client coordinate keep the existing selection.
+          if (
+            !event.canceled &&
+            target?.type !== "void" &&
+            event.nativeEvent &&
+            "clientX" in event.nativeEvent
+          ) {
+            const nativeEvent = event.nativeEvent as BubbledPointerEventType;
+            // Normalize a possible Document target (Firefox) to an Element,
+            // matching the pointermove path; a Document has null ownerDocument.
+            const releaseTarget = getPointerTargetElement(
+              nativeEvent.originalTarget || nativeEvent.target
+            );
+
+            if (releaseTarget) {
+              const releasePosition = new GlobalPosition(releaseTarget, {
+                x: nativeEvent.clientX,
+                y: nativeEvent.clientY,
+              });
+
+              const collisions = getPointerCollisions(releasePosition, manager);
+              const finalZone = findDeepestCandidate(
+                releasePosition,
+                manager
+              ).zone;
+
+              const isStaticDrop =
+                resolveDndMode(behavior, {
+                  isNewComponent: dragMode.current === "new",
+                  isDraggingBetweenSlots:
+                    initialSelector.current?.zone !== finalZone,
+                  isDraggingFromHandle: zoneStore.getState().draggingFromHandle,
+                }) === "static";
+
+              if (
+                collisions.length > 0 &&
+                finalZone &&
+                finalZone !== "void" &&
+                isStaticDrop
+              ) {
+                // Use the exact release coordinates rather than
+                // manager.dragOperation.position.current, which can lag the
+                // last pointermove by a frame during a fast flick.
+                const zoneEl = getFrame()?.querySelector(
+                  getZoneSelector(finalZone)
+                );
+                const finalIndex = zoneEl
+                  ? getNearestGapIndex(
+                      zoneEl,
+                      releasePosition.frame,
+                      getZoneContentIds(appStore.getState().state, finalZone)
+                    )
+                  : null;
+
+                if (finalIndex !== null) {
+                  const correctedPreview: Preview = {
+                    ...(thisPreview ?? {
+                      componentType: source.data.componentType,
+                      props: { id: source.id.toString() },
+                      element: undefined,
+                    }),
+                    componentType: source.data.componentType,
+                    type: dragMode.current === "new" ? "insert" : "move",
+                    zone: finalZone,
+                    index: finalIndex,
+                    linePlaceholder: true,
+                  };
+
+                  thisPreview = correctedPreview;
+
+                  // Keep the drop animation aligned with the corrected zone:
+                  // preserve any pinned ghost preview and drop stale non-ghost
+                  // previews (e.g. the outer zone from the last dragOver).
+                  const previewIndex = zoneStore.getState().previewIndex;
+                  const nextPreviewIndex: Record<string, Preview> = {};
+
+                  for (const [key, preview] of Object.entries(previewIndex)) {
+                    if (preview?.ghost) {
+                      nextPreviewIndex[key] = preview;
+                    }
+                  }
+
+                  nextPreviewIndex[finalZone] = correctedPreview;
+                  zoneStore.setState({ previewIndex: nextPreviewIndex });
+                }
+              }
+            }
+          }
 
           // Capture sibling positions now, before dnd-kit tears the drag
           // state down, so the slide animations measure from what's on
