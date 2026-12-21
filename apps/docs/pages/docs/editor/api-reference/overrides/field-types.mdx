@@ -46,7 +46,6 @@ import { BaseField, Config, Puck } from "@puckeditor/core";
 
 interface ColorField extends BaseField {
   type: "color";
-  presets?: string[];
 }
 
 type UserFields = {
@@ -61,7 +60,7 @@ const config: Config<{ components: Components; fields: UserFields }> = {
   components: {
     Card: {
       fields: {
-        background: { type: "color", presets: ["#ffffff", "#000000"] },
+        background: { type: "color" },
       },
       defaultProps: { background: "#ffffff" },
       render: ({ background }) => <div style={{ background }} />,
