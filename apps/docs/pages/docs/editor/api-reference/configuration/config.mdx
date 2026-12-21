@@ -2,6 +2,8 @@
 description: "API reference for the Config object, which registers the components available to Puck."
 ---
 
+import { Callout } from "nextra/components";
+
 # Config
 
 The main configuration object describing what Puck can render.
@@ -22,6 +24,12 @@ const config = {
   },
 };
 ```
+
+<Callout type="info">
+  <b>TypeScript</b>: To use custom field types in your config, pass them in the
+  `fields` key of the `Config` type params. See
+  [`fieldTypes`](/docs/editor/api-reference/overrides/field-types#typescript).
+</Callout>
 
 ## Params
 

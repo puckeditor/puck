@@ -37,6 +37,61 @@ const overrides = {
 
 [Plugins](/docs/editor/api-reference/plugin) can override this behavior, showing hidden field types if necessary.
 
+## TypeScript
+
+When you introduce a new field type, tell TypeScript about it so that `type: "color"` is accepted in your component `fields`. Declare an interface that extends `BaseField` with a `type` literal, collect your custom field types in an object keyed by that literal, and pass it as the `fields` key of the [`Config`](/docs/editor/api-reference/configuration/config) type params.
+
+```tsx copy
+import { BaseField, Config, Puck } from "@puckeditor/core";
+
+interface ColorField extends BaseField {
+  type: "color";
+  presets?: string[];
+}
+
+type UserFields = {
+  color: ColorField;
+};
+
+type Components = {
+  Card: { background: string };
+};
+
+const config: Config<{ components: Components; fields: UserFields }> = {
+  components: {
+    Card: {
+      fields: {
+        background: { type: "color", presets: ["#ffffff", "#000000"] },
+      },
+      defaultProps: { background: "#ffffff" },
+      render: ({ background }) => <div style={{ background }} />,
+    },
+  },
+};
+
+export function Editor() {
+  return (
+    <Puck
+      config={config}
+      data={{}}
+      overrides={{
+        fieldTypes: {
+          color: ({ value, onChange }) => (
+            <input
+              type="color"
+              value={value}
+              onChange={(e) => onChange(e.currentTarget.value)}
+            />
+          ),
+        },
+      }}
+    />
+  );
+}
+```
+
+Without the `fields` key, TypeScript only allows the [built-in field types](/docs/editor/api-reference/fields).
+
 ## Render Props
 
 Extends the [`<AutoField>` API](/docs/editor/api-reference/components/auto-field).
