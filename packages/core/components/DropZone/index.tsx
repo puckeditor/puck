@@ -523,7 +523,7 @@ export const DropZoneEdit = forwardRef<HTMLDivElement, DropZoneProps>(
   }
 );
 
-const DropZoneRenderItem = ({
+const DropZoneRenderItem = memo(function DropZoneRenderItem({
   config,
   item,
   metadata,
@@ -533,7 +533,7 @@ const DropZoneRenderItem = ({
   item: ComponentData;
   metadata: Metadata;
   fieldTransforms?: FieldTransforms;
-}) => {
+}) {
   const Component = config.components[item.type];
 
   const renderProps = useRenderProps(
@@ -570,7 +570,7 @@ const DropZoneRenderItem = ({
       />
     </DropZoneProvider>
   );
-};
+});
 
 export const DropZoneRenderPure = <ComponentType extends ElementType = "div">(
   props: DropZoneProps<ComponentType>

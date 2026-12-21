@@ -1,5 +1,4 @@
-import { CSSProperties } from "react";
-
+import { CSSProperties, memo } from "react";
 import {
   rootAreaId,
   rootDroppableId,
@@ -14,8 +13,10 @@ import {
   UserGenerics,
   FieldTransforms,
 } from "../../types";
-
 import { SlotRenderPure } from "../SlotRender/server";
+
+// EXPERIMENT: one object, so a default `metadata` doesn't change every render and defeat `memo`
+const EMPTY_METADATA: Metadata = {};
 
 type DropZoneRenderProps = {
   zone: string;
@@ -35,7 +36,7 @@ type DropZoneRenderItemProps = {
   fieldTransforms?: FieldTransforms;
 };
 
-function DropZoneRenderItem({
+const DropZoneRenderItem = memo(function DropZoneRenderItem({
   item,
   data,
   config,
@@ -83,14 +84,14 @@ function DropZoneRenderItem({
   }
 
   return <Component.render {...renderProps} />;
-}
+});
 
 export function DropZoneRender({
   zone,
   data,
   areaId = "root",
   config,
-  metadata = {},
+  metadata = EMPTY_METADATA,
   fieldTransforms,
 }: DropZoneRenderProps) {
   let zoneCompound = rootDroppableId;
@@ -129,7 +130,7 @@ export function Render<
 >({
   config,
   data,
-  metadata = {},
+  metadata = EMPTY_METADATA,
   fieldTransforms: userFieldTransforms,
 }: {
   config: UserConfig;

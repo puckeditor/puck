@@ -12,7 +12,6 @@ import {
   UserGenerics,
   FieldTransforms,
 } from "../../types";
-
 import {
   DropZonePure,
   DropZoneProvider,
@@ -32,13 +31,16 @@ export const renderContext = React.createContext<{
   metadata: {},
 });
 
+// EXPERIMENT: one object, so a default `metadata` doesn't change every render
+const EMPTY_METADATA: Metadata = {};
+
 export function Render<
   UserConfig extends Config = Config,
   G extends UserGenerics<UserConfig> = UserGenerics<UserConfig>
 >({
   config,
   data,
-  metadata = {},
+  metadata = EMPTY_METADATA,
   fieldTransforms: userFieldTransforms,
 }: {
   config: UserConfig;
@@ -50,11 +52,16 @@ export function Render<
   // field types. Everything downstream works off the unparameterised type.
   const fieldTransforms = userFieldTransforms as FieldTransforms | undefined;
 
-  const defaultedData = {
-    ...data,
-    root: data.root || {},
-    content: data.content || [],
-  } as G["UserData"];
+  // EXPERIMENT: the same object while `data` is the same (it's the context value's input)
+  const defaultedData = useMemo(
+    () =>
+      ({
+        ...data,
+        root: data.root || {},
+        content: data.content || [],
+      } as G["UserData"]),
+    [data]
+  );
 
   // DEPRECATED
   const rootProps =
@@ -90,6 +97,11 @@ export function Render<
     fieldTransforms
   );
 
+  const renderContextValue = useMemo(
+    () => ({ config, data: defaultedData, metadata, fieldTransforms }),
+    [config, defaultedData, metadata, fieldTransforms]
+  );
+
   const nextContextValue = useMemo<DropZoneContext>(
     () => ({
       mode: "render",
@@ -100,9 +112,7 @@ export function Render<
 
   if (config.root?.render) {
     return (
-      <renderContext.Provider
-        value={{ config, data: defaultedData, metadata, fieldTransforms }}
-      >
+      <renderContext.Provider value={renderContextValue}>
         <DropZoneProvider value={nextContextValue}>
           <config.root.render {...renderProps}>
             <DropZoneRenderPure zone={rootZone} />
@@ -113,9 +123,7 @@ export function Render<
   }
 
   return (
-    <renderContext.Provider
-      value={{ config, data: defaultedData, metadata, fieldTransforms }}
-    >
+    <renderContext.Provider value={renderContextValue}>
       <DropZoneProvider value={nextContextValue}>
         <DropZoneRenderPure zone={rootZone} />
       </DropZoneProvider>

@@ -1,4 +1,4 @@
-import { forwardRef } from "react";
+import { forwardRef, memo } from "react";
 
 import useRenderProps from "../../lib/props/render/use-render-props";
 import { DropZoneProps } from "../DropZone/types";
@@ -23,7 +23,7 @@ export const SlotRenderPure = (props: SlotRenderProps) => (
   <SlotRender {...props} />
 );
 
-const Item = ({
+const Item = memo(function SlotRenderItem({
   config,
   item,
   metadata,
@@ -33,7 +33,7 @@ const Item = ({
   item: ComponentData;
   metadata: Metadata;
   fieldTransforms?: FieldTransforms;
-}) => {
+}) {
   const Component = config.components[item.type];
 
   const props = useRenderProps(
@@ -59,7 +59,7 @@ const Item = ({
       }}
     />
   );
-};
+});
 
 /**
  * Render a slot.
