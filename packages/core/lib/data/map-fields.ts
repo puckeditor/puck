@@ -69,7 +69,8 @@ export const walkField = ({
   const map = mappers[fieldType];
 
   if (map && fieldType === "slot") {
-    // Not slot content (e.g. an unrelated nested key sharing the slot's name)
+    // Invalid data under a slot field, e.g. left over from a field that used
+    // to have a different type
     if (value != null && !Array.isArray(value)) {
       return value;
     }
@@ -144,6 +145,11 @@ export const walkField = ({
     } else if ("$$typeof" in value) {
       return value;
     } else {
+      // An object with no field definition: its keys aren't described by
+      // `fields`, so leave it alone. A call without a propKey is walking a
+      // value that `fields` itself describes (e.g. an array item).
+      if (propKey && fields[propKey]?.type !== "object") return value;
+
       const objectFields =
         fields[propKey]?.type === "object"
           ? fields[propKey].objectFields

@@ -1,5 +1,5 @@
 import { ComponentData, Config, Slot } from "../../../types";
-import { mapFields, Mappers } from "../map-fields";
+import { mapFields, Mappers, walkField } from "../map-fields";
 
 type Props = {
   Comp: {
@@ -197,25 +197,37 @@ describe("mapFields", () => {
       expect(result.props.breadcrumb).toEqual({ slot: [] });
     });
 
-    it("leaves a non-array value under a slot-named key unchanged", () => {
+    it("leaves objects without a field definition unchanged", () => {
+      const custom = {
+        breadcrumb: "x",
+        title: "y",
+        nested: { breadcrumb: {}, title: "z" },
+      };
+
       const result: any = mapFields(
         {
           type: "WithSlot",
-          props: {
-            id: "abc",
-            breadcrumb: [],
-            custom: { breadcrumb: "x", nested: { breadcrumb: {} } },
-          },
+          props: { id: "abc", breadcrumb: [], title: "t", custom },
         },
         slotMappers,
         slotConfig
       );
 
       expect(result.props.breadcrumb).toEqual({ slot: [] });
-      expect(result.props.custom).toEqual({
-        breadcrumb: "x",
-        nested: { breadcrumb: {} },
+      expect(result.props.title).toBe("mapped:t");
+      expect(result.props.custom).toEqual(custom);
+    });
+
+    it("walks a value described by the given fields when there is no propKey", () => {
+      // How ArrayField walks a single array item
+      const result = walkField({
+        value: { breadcrumb: [], title: "t" },
+        fields: slotConfig.components.WithSlot.fields!,
+        mappers: slotMappers,
+        config: slotConfig,
       });
+
+      expect(result).toEqual({ breadcrumb: { slot: [] }, title: "mapped:t" });
     });
 
     it("does not throw for a non-array slot value", () => {
