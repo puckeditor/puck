@@ -72,6 +72,10 @@ export const walkField = ({
     // Invalid data under a slot field, e.g. left over from a field that used
     // to have a different type
     if (value != null && !Array.isArray(value)) {
+      console.error(
+        `Puck: slot "${propPath}" on component "${id}" must be an array of components, received ${typeof value}.`
+      );
+
       return value;
     }
 

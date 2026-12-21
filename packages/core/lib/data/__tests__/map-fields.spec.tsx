@@ -230,7 +230,11 @@ describe("mapFields", () => {
       expect(result).toEqual({ breadcrumb: { slot: [] }, title: "mapped:t" });
     });
 
-    it("does not throw for a non-array slot value", () => {
+    it("logs an error instead of throwing for a non-array slot value", () => {
+      const errorSpy = jest
+        .spyOn(console, "error")
+        .mockImplementation(() => {});
+
       const result: any = mapFields(
         { type: "WithSlot", props: { id: "abc", breadcrumb: "x" } },
         slotMappers,
@@ -238,6 +242,12 @@ describe("mapFields", () => {
       );
 
       expect(result.props.breadcrumb).toBe("x");
+      expect(errorSpy).toHaveBeenCalledTimes(1);
+      expect(errorSpy).toHaveBeenCalledWith(
+        'Puck: slot "breadcrumb" on component "abc" must be an array of components, received string.'
+      );
+
+      errorSpy.mockRestore();
     });
   });
 });
