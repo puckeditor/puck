@@ -1,5 +1,5 @@
 import { ComponentData, Config, Slot } from "../../../types";
-import { mapFields, Mappers } from "../map-fields";
+import { mapFields, Mappers, walkField } from "../map-fields";
 
 type Props = {
   Comp: {
@@ -167,5 +167,87 @@ describe("mapFields", () => {
         },
       },
     ]);
+  });
+
+  describe("slot fields", () => {
+    const slotConfig: Config = {
+      components: {
+        WithSlot: {
+          fields: {
+            breadcrumb: { type: "slot" },
+            title: { type: "text" },
+          },
+          render: () => <div />,
+        },
+      },
+    };
+
+    const slotMappers: Mappers = {
+      slot: ({ value }) => ({ slot: value }),
+      text: ({ value }) => `mapped:${value}`,
+    };
+
+    it("maps an array value under a slot field", () => {
+      const result: any = mapFields(
+        { type: "WithSlot", props: { id: "abc", breadcrumb: [] } },
+        slotMappers,
+        slotConfig
+      );
+
+      expect(result.props.breadcrumb).toEqual({ slot: [] });
+    });
+
+    it("leaves objects without a field definition unchanged", () => {
+      const custom = {
+        breadcrumb: "x",
+        title: "y",
+        nested: { breadcrumb: {}, title: "z" },
+      };
+
+      const result: any = mapFields(
+        {
+          type: "WithSlot",
+          props: { id: "abc", breadcrumb: [], title: "t", custom },
+        },
+        slotMappers,
+        slotConfig
+      );
+
+      expect(result.props.breadcrumb).toEqual({ slot: [] });
+      expect(result.props.title).toBe("mapped:t");
+      expect(result.props.custom).toEqual(custom);
+    });
+
+    it("walks a value described by the given fields when there is no propKey", () => {
+      // How ArrayField walks a single array item
+      const result = walkField({
+        value: { breadcrumb: [], title: "t" },
+        fields: slotConfig.components.WithSlot.fields!,
+        mappers: slotMappers,
+        config: slotConfig,
+      });
+
+      expect(result).toEqual({ breadcrumb: { slot: [] }, title: "mapped:t" });
+    });
+
+    it("logs an error instead of throwing for a non-array slot value", () => {
+      const errorSpy = jest
+        .spyOn(console, "error")
+        .mockImplementation(() => {});
+
+      const result: any = mapFields(
+        { type: "WithSlot", props: { id: "abc", breadcrumb: "x" } },
+        slotMappers,
+        slotConfig
+      );
+
+      expect(result.props.breadcrumb).toBe("x");
+      expect(errorSpy).toHaveBeenCalledTimes(1);
+      expect(errorSpy).toHaveBeenCalledWith(
+        'Puck: slot "breadcrumb" on component "abc" must be an array of components, received string.'
+      );
+
+      errorSpy.mockRestore();
+    });
   });
 });
