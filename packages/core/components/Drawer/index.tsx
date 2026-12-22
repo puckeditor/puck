@@ -1,6 +1,3 @@
-import styles from "./styles.module.css";
-import getClassNameFactory from "../../lib/get-class-name-factory";
-import { DragIcon } from "../DragIcon";
 import {
   ReactElement,
   ReactNode,
@@ -9,16 +6,63 @@ import {
   useMemo,
   useState,
 } from "react";
-import { generateId } from "../../lib/generate-id";
-import { useDragListener } from "../DragDropContext";
-import { useSafeId } from "../../lib/use-safe-id";
 import { useDraggable, useDroppable } from "@dnd-kit/react";
 import { Feedback } from "@dnd-kit/dom";
+
+import { useAppStore } from "../../store";
+import getClassNameFactory from "../../lib/get-class-name-factory";
+import { generateId } from "../../lib/generate-id";
+import { useSafeId } from "../../lib/use-safe-id";
+import { useMessage } from "../../lib/use-message";
+
+import { SearchField } from "../SearchField";
+import { DragIcon } from "../DragIcon";
+import { useDragListener } from "../DragDropContext";
 import { ZoneStoreContext } from "../DropZone/context";
 import { useDropAnimation } from "../DragDropContext/use-drop-animation";
 
+import styles from "./styles.module.css";
+
 const getClassName = getClassNameFactory("Drawer", styles);
 const getClassNameItem = getClassNameFactory("DrawerItem", styles);
+
+/**
+ * The default search input for filtering components in the component list.
+ */
+const DefaultDrawerSearch = () => {
+  const query = useAppStore((s) => s.state.ui.componentListQuery ?? "");
+  const setUi = useAppStore((s) => s.setUi);
+  const label = useMessage("drawer-search");
+
+  return (
+    <SearchField
+      value={query}
+      onChange={(componentListQuery) => setUi({ componentListQuery })}
+      label={label}
+      placeholder={label}
+    />
+  );
+};
+
+/**
+ * The component list search bar for the drawer.
+ */
+const DrawerSearch = ({ className }: { className?: string }) => {
+  const SearchOverride = useAppStore((s) => s.overrides.drawerSearch);
+
+  // Hide the search if the override is null
+  if (SearchOverride === null) return null;
+
+  const search = SearchOverride ? (
+    <SearchOverride>
+      <DefaultDrawerSearch />
+    </SearchOverride>
+  ) : (
+    <DefaultDrawerSearch />
+  );
+
+  return <div className={className}>{search}</div>;
+};
 
 export const DrawerItemInner = ({
   children,
@@ -196,3 +240,4 @@ export const Drawer = ({
 };
 
 Drawer.Item = DrawerItem;
+Drawer.Search = DrawerSearch;

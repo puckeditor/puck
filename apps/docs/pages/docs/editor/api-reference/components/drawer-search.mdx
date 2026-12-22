@@ -1,0 +1,34 @@
+---
+title: <Drawer.Search>
+description: "API reference for <Drawer.Search>, which renders the search field that filters the Puck drawer."
+---
+
+# \<Drawer.Search\>
+
+A search field that filters the default component list. It stores its text in [`ui.componentListQuery`](/docs/editor/api-reference/data-model/app-state#uicomponentlistquery) and respects the [`drawerSearch` override](/docs/editor/api-reference/overrides/drawer-search). Renders nothing when `drawerSearch` is `null`.
+
+```tsx {6} copy
+import { Puck, Drawer } from "@puckeditor/core";
+
+export function Editor() {
+  return (
+    <Puck>
+      <Drawer.Search />
+    </Puck>
+  );
+}
+```
+
+Custom lists of [`<Drawer.Item>`](drawer-item) don't filter themselves. Read `ui.componentListQuery` to filter them.
+
+## Props
+
+| Prop                      | Example                  | Type   | Status |
+| ------------------------- | ------------------------ | ------ | ------ |
+| [`className`](#classname) | `className: "my-search"` | String | -      |
+
+## Optional props
+
+### `className`
+
+A class name for the element that wraps the search.
