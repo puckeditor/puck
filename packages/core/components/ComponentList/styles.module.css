@@ -17,7 +17,10 @@
 .ComponentList-title {
   background-color: transparent;
   border: 0;
-  color: var(--puck-drawer-category-color-text, var(--puck-color-text-muted));
+  color: var(
+    --puck-drawer-category-color-text,
+    var(--puck-color-text-secondary)
+  );
   cursor: pointer;
   display: flex;
   font: inherit;
