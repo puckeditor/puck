@@ -246,10 +246,6 @@ export const ExternalInput = ({
                 {hasFilterFields &&
                   Object.keys(filterFields).map((fieldName) => {
                     const filterField = filterFields[fieldName];
-
-                    // Slot fields can't be rendered by AutoField
-                    if (filterField.type === "slot") return null;
-
                     return (
                       <div
                         className={getClassNameModal("field")}

@@ -1,4 +1,13 @@
-import type { ComponentConfig, Config, Field, Fields } from "..";
+import type {
+  ArrayField,
+  ComponentConfig,
+  Config,
+  CustomField,
+  Field,
+  FieldProps,
+  Fields,
+  ObjectField,
+} from "..";
 import type { AutoField as AutoFieldComponent } from "../../components/AutoField";
 
 // Type-only: importing AutoField at runtime pulls in the DOM-heavy field tree
@@ -381,6 +390,70 @@ export const caseP: Config = {
     },
   },
 };
+
+// Q: `<AutoField>` still accepts fields typed as a plain `Field` (#1096)
+const caseQSubFields: Fields = {
+  title: { type: "text" },
+  subtitle: { type: "text" },
+};
+
+export const caseQCustomField: CustomField<Record<string, string>> = {
+  type: "custom",
+  render: ({ value, onChange }) => (
+    <div>
+      {Object.entries(caseQSubFields).map(([name, field]) => (
+        <AutoField
+          key={name}
+          field={field}
+          value={value[name]}
+          onChange={(newValue) => onChange({ ...value, [name]: newValue })}
+        />
+      ))}
+    </div>
+  ),
+};
+
+const caseQLink: ObjectField<{ label: string }> = {
+  type: "object",
+  objectFields: { label: { type: "text" } },
+};
+
+const caseQLinks: ArrayField<{ label: string }[]> = {
+  type: "array",
+  arrayFields: { label: { type: "text" } },
+};
+
+const caseQConfig: Config<{ components: { Hero: { title: string } } }> = {
+  components: {
+    Hero: {
+      fields: { title: { type: "text" } },
+      render: ({ title }) => <h1>{title}</h1>,
+    },
+  },
+};
+
+export const caseQElements = () => [
+  <AutoField
+    key="object"
+    field={caseQLink.objectFields.label}
+    value=""
+    onChange={() => {}}
+  />,
+  <AutoField
+    key="array"
+    field={caseQLinks.arrayFields.label}
+    value=""
+    onChange={() => {}}
+  />,
+  <AutoField
+    key="config"
+    field={caseQConfig.components.Hero.fields!.title}
+    value=""
+    onChange={() => {}}
+  />,
+];
+
+export const CaseQWrapper = (props: FieldProps) => <AutoField {...props} />;
 
 describe("Config types", () => {
   it("compiles", () => {

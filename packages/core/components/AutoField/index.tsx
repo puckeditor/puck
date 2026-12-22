@@ -1,5 +1,5 @@
 import getClassNameFactory from "../../lib/get-class-name-factory";
-import { Field, FieldProps, SlotField, UiState } from "../../types";
+import { Field, FieldProps, UiState } from "../../types";
 
 import styles from "./styles.module.css";
 import {
@@ -353,20 +353,21 @@ function AutoFieldPublicInternal<
   return <AutoFieldInternal<ValueType, FieldType> {...internalProps} />;
 }
 
-// Slot fields can't be rendered by AutoField
-type AutoFieldField<Props extends any = any> = Omit<
-  Exclude<Field<Props>, SlotField>,
-  "label"
->;
+// Slot fields can't be rendered by AutoField. Only reject fields known to be
+// slots, so a wider type like `Field` still compiles.
+type NotSlot<FieldType> = [FieldType] extends [{ type: "slot" }]
+  ? never
+  : unknown;
 
 export function AutoField<
   ValueType = any,
-  FieldType extends AutoFieldField<ValueType> = AutoFieldField<ValueType>
->(props: FieldProps<FieldType, ValueType> & { value: any }) {
+  FieldType extends FieldNoLabel<ValueType> = FieldNoLabel<ValueType>
+>(
+  props: FieldProps<FieldType & NotSlot<FieldType>, ValueType> & { value: any }
+) {
   const id = useSafeId();
 
-  // Still guard against untyped callers
-  if ((props.field as Field).type === "slot") {
+  if (props.field.type === "slot") {
     return null;
   }
 
