@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { act, cleanup, render } from "@testing-library/react";
+import { renderToString } from "react-dom/server.node";
+import { act, cleanup, render, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
 
 jest.mock("../styles.module.css");
@@ -81,6 +82,44 @@ describe("Puck children", () => {
     // Let the iframe finish loading so the later READY transition is covered
     await act(async () => {});
 
+    expect(mounts).toBe(1);
+    expect(unmounts).toBe(0);
+  });
+
+  // A server-rendered iframe can finish loading before React hydrates it, so
+  // AutoFrame never receives its load event.
+  it("mounts the preview when the iframe loaded before hydration", async () => {
+    const config = {
+      components: { Text: { render: () => <p>Preview content</p> } },
+    };
+    const data = { content: [{ type: "Text", props: { id: "text-1" } }] };
+
+    const editor = (
+      <Puck config={config} data={data}>
+        <Probe />
+        <Puck.Preview />
+      </Puck>
+    );
+
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    container.innerHTML = renderToString(editor);
+
+    // jsdom doesn't load srcdoc, so write it into the frame before hydrating
+    const iframe = container.querySelector("iframe")!;
+    const frameDoc = iframe.contentDocument!;
+    frameDoc.open();
+    frameDoc.write(iframe.getAttribute("srcdoc")!);
+    frameDoc.close();
+    await waitFor(() => expect(frameDoc.readyState).toBe("complete"));
+
+    render(editor, { container, hydrate: true });
+
+    await waitFor(() =>
+      expect(iframe.contentDocument?.body).toHaveTextContent("Preview content")
+    );
+
+    expect(container.querySelector("iframe")).toBe(iframe);
     expect(mounts).toBe(1);
     expect(unmounts).toBe(0);
   });

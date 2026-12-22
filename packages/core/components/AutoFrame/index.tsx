@@ -409,6 +409,17 @@ function AutoFrame({
   const [mountTarget, setMountTarget] = useState<HTMLElement | null>();
   const [stylesLoaded, setStylesLoaded] = useState(false);
 
+  // A server-rendered iframe can finish loading before hydration, in which case
+  // onLoad never fires. Looking for #frame-root rules out the initial
+  // about:blank document, which also reports itself as complete.
+  useEffect(() => {
+    const doc = frameRef.current?.contentDocument;
+
+    if (doc?.readyState === "complete" && doc.getElementById("frame-root")) {
+      setLoaded(true);
+    }
+  }, [frameRef]);
+
   useEffect(() => {
     if (loaded) {
       setStylesLoaded(!syncHostStyles);
