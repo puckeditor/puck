@@ -63,7 +63,7 @@ const config: Config<{ components: Components; fields: UserFields }> = {
         background: { type: "color" },
       },
       defaultProps: { background: "#ffffff" },
-      render: ({ background }) => <div style={{ background }} />,
+      render: ({ background }) => <div style={{ background, padding: 64 }} />,
     },
   },
 };
