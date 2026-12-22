@@ -1,52 +1,17 @@
 import { useMemo } from "react";
-import { useComponentList } from "../../../../lib/use-component-list";
-import { useMessage } from "../../../../lib/use-message";
+
 import getClassNameFactory from "../../../../lib/get-class-name-factory";
-import { useSafeId } from "../../../../lib/use-safe-id";
-import { useAppStore } from "../../../../store";
+
+import { Drawer } from "../../../Drawer";
 import { ComponentList } from "../../../ComponentList";
-import { SearchField } from "../../../SearchField";
+
+import { useAppStore } from "../../../../store";
+import { useComponentList } from "../../../../lib/use-component-list";
+import { useSafeId } from "../../../../lib/use-safe-id";
+
 import styles from "./styles.module.css";
 
 const getClassName = getClassNameFactory("Components", styles);
-
-/**
- * The search input for filtering components in the component list.
- */
-const ComponentListSearch = () => {
-  const query = useAppStore((s) => s.state.ui.componentListQuery ?? "");
-  const setUi = useAppStore((s) => s.setUi);
-  const label = useMessage("drawer-search");
-
-  return (
-    <SearchField
-      value={query}
-      onChange={(componentListQuery) => setUi({ componentListQuery })}
-      label={label}
-      placeholder={label}
-    />
-  );
-};
-
-/**
- * The component list search bar.
- */
-const DrawerSearch = () => {
-  const SearchOverride = useAppStore((s) => s.overrides.drawerSearch);
-
-  // Hide the search if the override is null
-  if (SearchOverride === null) return null;
-
-  const search = SearchOverride ? (
-    <SearchOverride>
-      <ComponentListSearch />
-    </SearchOverride>
-  ) : (
-    <ComponentListSearch />
-  );
-
-  return <div className={getClassName("search")}>{search}</div>;
-};
 
 export const Components = () => {
   const uniqueId = useSafeId();
@@ -67,7 +32,7 @@ export const Components = () => {
 
   return (
     <Wrapper>
-      <DrawerSearch />
+      <Drawer.Search className={getClassName("search")} />
       {isFiltering ? (
         <ComponentList id={`__puck_filtered_${uniqueId}`} />
       ) : (
