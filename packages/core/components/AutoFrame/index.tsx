@@ -378,6 +378,7 @@ export type AutoFrameProps = {
   className: string;
   debug?: boolean;
   id?: string;
+  title?: string;
   onReady?: () => void;
   onNotReady?: () => void;
   frameRef: RefObject<HTMLIFrameElement | null>;

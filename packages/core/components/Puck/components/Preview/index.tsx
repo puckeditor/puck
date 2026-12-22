@@ -2,6 +2,7 @@ import { RefObject, useEffect, useRef, useMemo } from "react";
 
 import { useAppStore } from "../../../../store";
 import { getClassNameFactory } from "../../../../lib";
+import { useMessage } from "../../../../lib/use-message";
 import { BubbledPointerEvent } from "../../../../lib/bubble-pointer-event";
 
 import AutoFrame, { autoFrameContext } from "../../../AutoFrame";
@@ -96,6 +97,7 @@ export const Preview = ({ id = "puck-preview" }: { id?: string }) => {
   usePreviewModeAttribute(ref);
 
   const inner = isEditMode ? <EditPage /> : <InteractivePage />;
+  const frameTitle = useMessage("preview-frame-title");
 
   useEffect(() => {
     if (!iframe.enabled) {
@@ -124,6 +126,7 @@ export const Preview = ({ id = "puck-preview" }: { id?: string }) => {
       {iframe.enabled ? (
         <AutoFrame
           id="preview-frame"
+          title={frameTitle}
           className={getClassName("frame")}
           data-rfd-iframe
           syncHostStyles={iframe.syncHostStyles}
