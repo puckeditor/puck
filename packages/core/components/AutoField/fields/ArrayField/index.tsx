@@ -178,7 +178,7 @@ const ArrayFieldItemInternal = ({
             {summaryContent}
           </button>
         ) : (
-          summaryContent
+          <div className={getClassNameItem("label")}>{summaryContent}</div>
         )}
         <div className={getClassNameItem("rhs")}>
           {!readOnly && (

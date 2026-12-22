@@ -15,6 +15,34 @@
   --_puck-field-array-radius-inner: calc(
     var(--_puck-field-array-radius) - var(--_puck-field-array-border-width)
   );
+  --_puck-field-array-item-space-x: var(
+    --puck-field-space-x,
+    calc(var(--puck-space-4) - var(--_puck-field-array-border-width))
+  );
+  --_puck-field-array-item-space-y: var(
+    --puck-field-space-y,
+    var(--puck-space-3)
+  );
+
+  /* 
+    Inset is the padding for the toggle/actions area within the item.
+    The padding for each item is:
+    - Padding on summary (theme space - inset) + Padding on toggle/actions (inset)
+  */
+  --_puck-field-array-item-inset-x: clamp(
+    0px,
+    calc(
+      var(--_puck-field-array-item-space-x) - var(--puck-border-width-focus) * 2
+    ),
+    var(--puck-space-1)
+  );
+  --_puck-field-array-item-inset-y: clamp(
+    0px,
+    calc(
+      var(--_puck-field-array-item-space-y) - var(--puck-border-width-focus) * 2
+    ),
+    var(--puck-space-1)
+  );
 
   display: flex;
   flex-direction: column;
@@ -154,10 +182,14 @@
   justify-content: space-between;
   font-size: var(--puck-field-font-size, var(--puck-font-size-xxs));
   list-style: none;
-  padding: var(--puck-field-space-y, var(--puck-space-3))
-    var(
-      --puck-field-space-x,
-      calc(var(--puck-space-4) - var(--_puck-field-array-border-width))
+  /* The label, toggle and actions add the inset back, so the total spacing still follows the theme */
+  padding: calc(
+      var(--_puck-field-array-item-space-y) -
+        var(--_puck-field-array-item-inset-y)
+    )
+    calc(
+      var(--_puck-field-array-item-space-x) -
+        var(--_puck-field-array-item-inset-x)
     );
   position: relative;
   overflow: hidden;
@@ -189,8 +221,10 @@
 }
 
 .ArrayFieldItem-summary:focus-visible {
+  border-radius: var(--_puck-field-array-radius-inner);
   outline: var(--puck-border-width-focus) solid var(--puck-color-focus-ring);
   outline-offset: var(--puck-border-width-focus);
+  z-index: 1;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -225,15 +259,21 @@
   transition: none;
 }
 
+.ArrayFieldItem-label,
+.ArrayFieldItem-toggle {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: var(--_puck-field-array-item-inset-y)
+    var(--_puck-field-array-item-inset-x);
+}
+
 .ArrayFieldItem-toggle {
   background: none;
   border: 0;
+  border-radius: var(--_puck-field-array-radius-inner);
   color: inherit;
   cursor: inherit;
-  flex: 1 1 auto;
   font: inherit;
-  min-width: 0;
-  padding: 0;
   text-align: left;
 }
 
@@ -278,6 +318,9 @@
   display: flex;
   gap: var(--puck-space-1);
   align-items: center;
+  padding: var(--_puck-field-array-item-inset-y)
+    var(--_puck-field-array-item-inset-x) var(--_puck-field-array-item-inset-y)
+    0;
 }
 
 .ArrayFieldItem-actions {
