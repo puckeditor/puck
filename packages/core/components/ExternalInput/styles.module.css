@@ -213,13 +213,39 @@
   white-space: nowrap; /* Prevent growing */
 }
 
+.ExternalInputModal-rowButton {
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: inherit;
+  font: inherit;
+  outline: none; /* The row shows focus with the hover style */
+  padding: 0;
+  text-align: inherit;
+}
+
+/* Same as the hover style below, outside the media query so touch devices with a keyboard show it too */
+.ExternalInputModal-tbody .ExternalInputModal-tr:focus-within {
+  background: var(--puck-color-interactive-soft-hover);
+  color: var(--puck-color-interactive);
+  cursor: pointer;
+  position: relative;
+}
+
+.ExternalInputModal-tbody
+  .ExternalInputModal-tr:focus-within
+  .ExternalInputModal-td:first-of-type {
+  border-inline-start: var(--puck-border-width-strong) solid
+    var(--puck-color-interactive);
+  padding-inline-start: 20px;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .ExternalInputModal-tbody .ExternalInputModal-tr:hover {
     background: var(--puck-color-interactive-soft-hover);
     color: var(--puck-color-interactive);
     cursor: pointer;
     position: relative;
-    margin-inline-start: -5px;
   }
 
   .ExternalInputModal-tbody
