@@ -61,7 +61,7 @@ export function transformProps<
     updatedData.root = updatedData.root.props as any;
   }
 
-  // walkTree has already transformed any slots inside these zone components.
+  // DEPRECATED - Transform any direct children of DropZone components
   const zones = Object.fromEntries(
     Object.entries(updatedData.zones ?? {}).map(([zone, content]) => [
       zone,

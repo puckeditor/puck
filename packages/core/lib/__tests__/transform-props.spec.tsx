@@ -96,6 +96,7 @@ describe("transformProps method", () => {
     `);
   });
 
+  // DEPRECATED - Check DropZone children are transformed
   it("transforms a zone component after its slot children, once each", () => {
     const data = {
       root: {},
