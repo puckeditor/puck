@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useDeepField } from "./use-deep-field";
 import { useIsFocused } from "./use-is-focused";
 
@@ -34,28 +34,44 @@ export const useLocalValue = (
   const value = useDeepField(path, tracked);
   const isFocused = useIsFocused(path);
 
-  const [localValue, setLocalValue] = useState(value);
+  // One object, so that the local value and what it was synced from can't get
+  // out of step. React can apply an update for an unchanged value after the sync.
+  const [state, setState] = useState({
+    localValue: value,
+    value,
+    isFocused,
+    tracked,
+  });
 
   const onChangeLocal = useCallback(
     (val: any, ...rest: any[]) => {
-      setLocalValue(val);
+      // Keep the state for an unchanged value, so that a field that calls
+      // onChange in an effect doesn't render forever
+      setState((prev) =>
+        Object.is(prev.localValue, val) ? prev : { ...prev, localValue: val }
+      );
 
       onChange(val, ...rest);
     },
     [onChange]
   );
 
-  useEffect(() => {
-    // Nothing is tracked, so there is no local state to keep in sync.
-    if (!tracked) {
-      return;
+  let { localValue } = state;
+
+  // Sync while rendering, as an effect would render the field a second time. For
+  // array and object fields, that's on every keystroke in any of their subfields.
+  if (
+    !Object.is(state.value, value) ||
+    state.isFocused !== isFocused ||
+    state.tracked !== tracked
+  ) {
+    // Prevent global state from setting local state if this field is focused
+    if (tracked && !isFocused) {
+      localValue = value;
     }
 
-    // Prevent global state from setting local state if this field is focused
-    if (!isFocused) {
-      setLocalValue(value);
-    }
-  }, [tracked, isFocused, value]);
+    setState({ localValue, value, isFocused, tracked });
+  }
 
   if (!tracked) {
     return [undefined, onChange] as const;
