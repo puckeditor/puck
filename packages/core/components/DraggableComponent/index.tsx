@@ -587,7 +587,6 @@ export const DraggableComponent = ({
       if (hover || indicativeHover || isSelected) {
         scheduleSync();
         setIsVisible(true);
-        setThisWasDragging(false);
       } else {
         setIsVisible(false);
       }
@@ -602,6 +601,10 @@ export const DraggableComponent = ({
         // Sync immediately, to avoid a flash of the overlay in the wrong place.
         sync();
         setDragFinished(true);
+
+        // Only reset once finished. Resetting earlier would stop listening for
+        // the end of the drag, and leave the overlay hidden.
+        setThisWasDragging(false);
       });
     } else {
       setDragFinished(false);
