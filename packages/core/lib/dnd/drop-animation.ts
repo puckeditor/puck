@@ -61,6 +61,46 @@ const getRectInDocument = (element: HTMLElement, doc: Document) => {
   };
 };
 
+const getHideRule = (id: string) =>
+  `${getComponentSelector(id)} { visibility: hidden !important; }`;
+
+const createHideStyles = (doc: Document, rules: string[]) => {
+  const SheetConstructor = doc.defaultView?.CSSStyleSheet;
+
+  if (SheetConstructor && Array.isArray(doc.adoptedStyleSheets)) {
+    const sheet = new SheetConstructor();
+
+    const add = (rule: string) => {
+      sheet.insertRule(rule, sheet.cssRules.length);
+    };
+
+    rules.forEach(add);
+    doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, sheet];
+
+    return {
+      add,
+      remove: () => {
+        doc.adoptedStyleSheets = doc.adoptedStyleSheets.filter(
+          (adopted) => adopted !== sheet
+        );
+      },
+    };
+  }
+
+  const style = doc.createElement("style");
+  style.textContent = rules.join("\n");
+  doc.head.appendChild(style);
+
+  return {
+    add: (rule: string) => {
+      style.textContent += `\n${rule}`;
+    },
+    remove: () => {
+      style.remove();
+    },
+  };
+};
+
 /**
  * Runs the `"fluid"` drop animation.
  */
@@ -156,22 +196,16 @@ export const runTargetDropAnimation = ({
     zIndex: "2147483647",
   });
 
-  const hideStyle = targetDoc.createElement("style");
-  hideStyle.textContent = `
-    ${
-      itemId
-        ? `${getComponentSelector(itemId)} { visibility: hidden !important; }`
-        : ""
-    }
-    [data-puck-overlay] { opacity: 0 !important; }
-  `;
+  const hideStyles = createHideStyles(targetDoc, [
+    ...(itemId ? [getHideRule(itemId)] : []),
+    "[data-puck-overlay] { opacity: 0 !important; }",
+  ]);
 
-  targetDoc.head.appendChild(hideStyle);
   overlayDoc.body.appendChild(copy);
 
   const cleanup = () => {
     copy.remove();
-    hideStyle.remove();
+    hideStyles.remove();
   };
 
   waitForCommit(
@@ -193,11 +227,7 @@ export const runTargetDropAnimation = ({
       const committedId = committed.getAttribute("data-puck-component");
 
       if (!itemId && committedId) {
-        hideStyle.textContent += `
-          ${getComponentSelector(
-            committedId
-          )} { visibility: hidden !important; }
-        `;
+        hideStyles.add(getHideRule(committedId));
       }
 
       const final = getRectInDocument(committed, overlayDoc);
