@@ -5,7 +5,7 @@ description: "API reference for <Drawer.Search>, which renders the search field 
 
 # \<Drawer.Search\>
 
-A search field that filters the default component list. It stores its text in [`ui.componentListQuery`](/docs/editor/api-reference/data-model/app-state#uicomponentlistquery) and respects the [`drawerSearch` override](/docs/editor/api-reference/overrides/drawer-search). Renders nothing when `drawerSearch` is `null`.
+A search field that filters the component list.
 
 ```tsx {6} copy
 import { Puck, Drawer } from "@puckeditor/core";
@@ -18,9 +18,6 @@ export function Editor() {
   );
 }
 ```
-
-Custom lists of [`<Drawer.Item>`](drawer-item) don't filter themselves. Read `ui.componentListQuery` to filter them.
-
 ## Props
 
 | Prop                      | Example                  | Type   | Status |
