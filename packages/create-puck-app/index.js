@@ -104,6 +104,10 @@ program
           name: "TanStack",
           value: "tanstack",
         },
+        {
+          name: "Vite",
+          value: "vite",
+        },
       ],
     });
 
@@ -117,6 +121,9 @@ program
   Add Puck AI to the editor? (Requires a Puck Cloud account)`,
         required: true,
         default: true,
+        // Not every recipe has a Puck AI version
+        when: ({ recipe }) =>
+          fs.existsSync(path.join(__dirname, "./templates", `${recipe}-ai`)),
       });
     }
 
