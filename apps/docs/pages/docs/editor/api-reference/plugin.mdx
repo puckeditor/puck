@@ -1,3 +1,7 @@
+---
+description: "API reference for plugins, which add features to the Puck editor."
+---
+
 # Plugin
 
 A plugin is an extension that enhances the capabilities of Puck.
@@ -80,7 +84,7 @@ Controls how the plugin panel behaves on mobile screens.
 
 ### `name`
 
-A globally unique name for the plugin. When `render` is provided, `name` is required for the plugin to appear within the plugin rail. The currently open plugin is tracked in [`ui.plugin.current`](/docs/editor/api-reference/data-model/app-state#uiplugincurrent).
+A globally unique name for the plugin. It should not contain spaces. When `render` is provided, `name` is required for the plugin to appear within the plugin rail. The currently open plugin is tracked in [`ui.plugin.current`](/docs/editor/api-reference/data-model/app-state#uiplugincurrent).
 
 ```tsx {2}
 const MyPlugin = {

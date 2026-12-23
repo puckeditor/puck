@@ -314,4 +314,36 @@ describe("Render fieldTransforms", () => {
     expect(html).not.toContain("hidden-a");
     expect(html).not.toContain("hidden-b");
   });
+
+  it("doesn't render unsanitized richtext html before the renderer loads", () => {
+    const richtextConfig: Config = {
+      components: {
+        Article: {
+          fields: { body: { type: "richtext" } },
+          render: ({ body }: any) => <article>{body}</article>,
+        },
+      },
+    };
+
+    const richtextData: Data = {
+      root: { props: {} },
+      content: [
+        {
+          type: "Article",
+          props: {
+            id: "article-1",
+            body: '<p>Hello</p><script>alert(1)</script><img src="x" onerror="alert(2)">',
+          },
+        },
+      ],
+    };
+
+    const html = renderToString(
+      <Render config={richtextConfig} data={richtextData} />
+    );
+
+    expect(html).toContain("<p>Hello</p>");
+    expect(html).not.toContain("<script");
+    expect(html).not.toContain("onerror");
+  });
 });

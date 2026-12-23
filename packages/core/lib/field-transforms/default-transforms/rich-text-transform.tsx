@@ -72,11 +72,25 @@ const InlineEditorWrapper = memo(
 
     // Register portal once
     useEffect(() => {
-      if (!portalRef.current) return;
-      const cleanup = registerOverlayPortal(portalRef.current, {
+      const el = portalRef.current;
+      if (!el) return;
+      const cleanup = registerOverlayPortal(el, {
         disableDragOnFocus: true,
       });
-      return () => cleanup?.();
+
+      // Keep presses from reaching the component's own handlers, which could
+      // otherwise preventDefault() and stop the editor from receiving focus.
+      // Bubble phase so ProseMirror's handlers inside still run. pointerdown
+      // is stopped in React instead, so dnd-kit still receives it.
+      const stopPropagation = (e: Event) => e.stopPropagation();
+      el.addEventListener("mousedown", stopPropagation);
+      el.addEventListener("pointerup", stopPropagation);
+
+      return () => {
+        cleanup?.();
+        el.removeEventListener("mousedown", stopPropagation);
+        el.removeEventListener("pointerup", stopPropagation);
+      };
     }, [portalRef.current]);
 
     const handleChange = useCallback(
@@ -114,7 +128,9 @@ const InlineEditorWrapper = memo(
 
     if (!field.contentEditable)
       return (
-        <Suspense fallback={<RichTextRenderFallback content={value} />}>
+        <Suspense
+          fallback={<RichTextRenderFallback content={value} field={field} />}
+        >
           <RichTextRender content={value} field={field} />
         </Suspense>
       );
@@ -134,6 +150,7 @@ const InlineEditorWrapper = memo(
         ref={portalRef}
         onClick={onClickHandler}
         onClickCapture={onClickCaptureHandler}
+        onPointerDown={(e) => e.stopPropagation()}
       >
         <Suspense fallback={<EditorFallback {...editorProps} />}>
           <Editor {...editorProps} />

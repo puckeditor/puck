@@ -113,6 +113,8 @@ export const Layer = forwardRef(function Layer(
         />
       )}
       <div
+        // Announce as group and override default `button` role added by dnd-kit
+        role="group"
         className={getClassName("inner")}
         ref={rowRef}
         onMouseEnter={(e) => {

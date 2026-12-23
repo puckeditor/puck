@@ -87,7 +87,7 @@ export function useRichtextProps(
           // Deterministic key to avoid hydration mismatch. No array index needed
           // because mapDeep places each Suspense in a separate array object, not as siblings.
           key={path.join(".")}
-          fallback={<RichTextRenderFallback content={content} />}
+          fallback={<RichTextRenderFallback content={content} field={field} />}
         >
           <RichTextRender content={content} field={field} />
         </Suspense>

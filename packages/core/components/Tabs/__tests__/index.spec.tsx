@@ -219,22 +219,26 @@ describe("Tabs", () => {
   it("selects tabs with the arrow keys, Home and End", () => {
     renderTabs(<Layout />);
 
-    const tablist = screen.getByRole("tablist");
+    // Keys go to the focused tab, like in a browser
+    const press = (key: string) =>
+      fireEvent.keyDown(document.activeElement!, { key });
 
-    fireEvent.keyDown(tablist, { key: "ArrowRight" });
+    screen.getByRole("tab", { name: "A" }).focus();
+
+    press("ArrowRight");
     expect(selectedTab()).toBe("B");
     expect(screen.getByRole("tab", { name: "B" })).toHaveFocus();
 
-    fireEvent.keyDown(tablist, { key: "End" });
+    press("End");
     expect(selectedTab()).toBe("D");
 
-    fireEvent.keyDown(tablist, { key: "ArrowRight" });
+    press("ArrowRight");
     expect(selectedTab()).toBe("A");
 
-    fireEvent.keyDown(tablist, { key: "ArrowLeft" });
+    press("ArrowLeft");
     expect(selectedTab()).toBe("D");
 
-    fireEvent.keyDown(tablist, { key: "Home" });
+    press("Home");
     expect(selectedTab()).toBe("A");
   });
 

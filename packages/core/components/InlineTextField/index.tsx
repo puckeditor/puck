@@ -78,10 +78,19 @@ const InlineTextFieldInternal = ({
         );
       };
 
+      // Keep presses from reaching the component's own handlers, which could
+      // otherwise preventDefault() and stop the field from receiving focus.
+      // pointerdown is stopped in React instead, so dnd-kit still receives it.
+      const stopPropagation = (e: Event) => e.stopPropagation();
+
       ref.current.addEventListener("input", handleInput);
+      ref.current.addEventListener("mousedown", stopPropagation);
+      ref.current.addEventListener("pointerup", stopPropagation);
 
       return () => {
         ref.current?.removeEventListener("input", handleInput);
+        ref.current?.removeEventListener("mousedown", stopPropagation);
+        ref.current?.removeEventListener("pointerup", stopPropagation);
 
         cleanupPortal?.();
       };
@@ -104,6 +113,7 @@ const InlineTextFieldInternal = ({
         e.preventDefault();
         e.stopPropagation();
       }}
+      onPointerDown={(e) => e.stopPropagation()}
       onClickCapture={(e) => {
         e.preventDefault();
         e.stopPropagation();
