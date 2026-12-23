@@ -346,6 +346,62 @@ export function walkFields<UserField extends {}>(
   for (const key in fields) walkField(fields[key], cb);
 }
 
+// P: `appState` carries the config's root props (issue #848)
+export const caseP: Config<{
+  components: { Hero: { title: string } };
+  root: { theme: "light" | "dark" };
+}> = {
+  components: {
+    Hero: {
+      resolveFields: (_, { appState, fields }) => {
+        const rootProps = appState.data.root.props;
+
+        expectNotAny(rootProps?.theme);
+        expectType<"light" | "dark" | undefined>(rootProps?.theme);
+        expectType<string | undefined>(rootProps?.title);
+        // @ts-expect-error "missing" is not a root prop
+        rootProps?.missing;
+
+        return fields;
+      },
+      resolvePermissions: (_, { appState, permissions }) => {
+        expectNotAny(appState.data.root.props?.theme);
+
+        return permissions;
+      },
+      render: () => <div />,
+    },
+  },
+  root: {
+    resolveFields: (_, { appState, fields }) => {
+      expectNotAny(appState.data.root.props?.theme);
+
+      return fields;
+    },
+  },
+};
+
+// Q: configs with typed root props stay assignable to a plain `Config`
+export const caseQ: Config = caseP;
+export const caseQ2: Config = caseE;
+
+// R: a standalone component fits in a config, whatever the root props are
+const standalone: ComponentConfig<{ title: string }> = {
+  resolveFields: (_, { appState, fields }) => {
+    // Not known here, so it can still be cast
+    const rootProps = appState.data.root.props as { theme: string };
+    expectType<string>(rootProps.theme);
+
+    return fields;
+  },
+  render: () => <div />,
+};
+
+export const caseR: Config<{
+  components: { Hero: { title: string } };
+  root: { theme: string; title: number };
+}> = { components: { Hero: standalone } };
+
 describe("Config types", () => {
   it("compiles", () => {
     expect("no compilation error").toBeTruthy();

@@ -2,7 +2,7 @@ import type { JSX, ReactNode, ElementType } from "react";
 
 import { SlotProps } from "../components/DropZone/types";
 
-import { ComponentData, ComponentMetadata, RootData } from "./Data";
+import { ComponentData, ComponentMetadata, Data, RootData } from "./Data";
 import { BaseField, Field, Fields } from "./Fields";
 import { AsFieldProps, WithChildren, WithId, WithPuckProps } from "./Utils";
 import { AppState } from "./AppState";
@@ -45,11 +45,19 @@ type WithPartialProps<T, Props extends DefaultComponentProps> = Omit<
 
 export interface ComponentConfigExtensions {}
 
+/**
+ * The root props a component's resolvers see in `appState`. They're `any` when
+ * the config doesn't say what they are, so every plain `Config` agrees on them.
+ */
+type ResolverRootProps<RootProps extends DefaultComponentProps> =
+  string extends keyof RootProps ? any : WithDefaultRootFieldProps<RootProps>;
+
 type ComponentConfigInternal<
   RenderProps extends DefaultComponentProps,
   FieldProps extends DefaultComponentProps,
   DataShape = Omit<ComponentData<FieldProps>, "type">, // NB this doesn't include AllProps, so types will not contain deep slot types. To fix, we require a breaking change.
-  UserField extends BaseField = {}
+  UserField extends BaseField = {},
+  RootProps extends DefaultComponentProps = any
 > = {
   render: PuckComponent<RenderProps>;
   label?: string;
@@ -68,7 +76,7 @@ type ComponentConfigInternal<
       lastFields: Fields<FieldProps>;
       lastData: DataShape | null;
       metadata: ComponentMetadata;
-      appState: AppState;
+      appState: AppState<Data<DefaultComponents, RootProps>>;
       parent: ComponentData | null;
     }
   ) =>
@@ -93,7 +101,7 @@ type ComponentConfigInternal<
       changed: Partial<Record<keyof FieldProps, boolean> & { id: string }>;
       lastPermissions: Partial<Permissions>;
       permissions: Partial<Permissions>;
-      appState: AppState;
+      appState: AppState<Data<DefaultComponents, RootProps>>;
       lastData: DataShape | null;
       parent: ComponentData | null;
     }
@@ -139,7 +147,8 @@ type RootConfigInternal<
     WithChildren<RootProps>,
     AsFieldProps<RootProps>,
     RootData<AsFieldProps<RootProps>>,
-    UserField
+    UserField,
+    ResolverRootProps<RootProps>
   >
 >;
 
@@ -186,7 +195,8 @@ type ConfigInternal<
         Props[ComponentName],
         Props[ComponentName],
         Omit<ComponentData<Props[ComponentName]>, "type">,
-        UserField
+        UserField,
+        ResolverRootProps<RootProps>
       >,
       "type"
     >;
