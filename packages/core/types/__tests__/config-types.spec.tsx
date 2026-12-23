@@ -1,4 +1,17 @@
-import type { ComponentConfig, Config, Field, Fields } from "..";
+import type {
+  ArrayField,
+  ComponentConfig,
+  Config,
+  CustomField,
+  Field,
+  FieldProps,
+  Fields,
+  ObjectField,
+} from "..";
+import type { AutoField as AutoFieldComponent } from "../../components/AutoField";
+
+// Type-only: importing AutoField at runtime pulls in the DOM-heavy field tree
+declare const AutoField: typeof AutoFieldComponent;
 
 /**
  * Compile-time checks for Config / ComponentConfig. These are verified by
@@ -345,6 +358,102 @@ export function walkFields<UserField extends {}>(
 ) {
   for (const key in fields) walkField(fields[key], cb);
 }
+
+// P: `<AutoField>` in a custom field accepts built-in fields but not slots (#1096)
+export const caseP: Config = {
+  components: {
+    Example: {
+      fields: {
+        title: {
+          type: "custom",
+          render: ({ value, onChange }) => (
+            <AutoField
+              field={{ type: "text" }}
+              value={value}
+              onChange={onChange}
+            />
+          ),
+        },
+        content: {
+          type: "custom",
+          render: ({ value, onChange }) => (
+            <AutoField
+              // @ts-expect-error slot fields are not supported in AutoField
+              field={{ type: "slot" }}
+              value={value}
+              onChange={onChange}
+            />
+          ),
+        },
+      },
+      render: () => <div />,
+    },
+  },
+};
+
+// Q: `<AutoField>` still accepts fields typed as a plain `Field` (#1096)
+const caseQSubFields: Fields = {
+  title: { type: "text" },
+  subtitle: { type: "text" },
+};
+
+export const caseQCustomField: CustomField<Record<string, string>> = {
+  type: "custom",
+  render: ({ value, onChange }) => (
+    <div>
+      {Object.entries(caseQSubFields).map(([name, field]) => (
+        <AutoField
+          key={name}
+          field={field}
+          value={value[name]}
+          onChange={(newValue) => onChange({ ...value, [name]: newValue })}
+        />
+      ))}
+    </div>
+  ),
+};
+
+const caseQLink: ObjectField<{ label: string }> = {
+  type: "object",
+  objectFields: { label: { type: "text" } },
+};
+
+const caseQLinks: ArrayField<{ label: string }[]> = {
+  type: "array",
+  arrayFields: { label: { type: "text" } },
+};
+
+const caseQConfig: Config<{ components: { Hero: { title: string } } }> = {
+  components: {
+    Hero: {
+      fields: { title: { type: "text" } },
+      render: ({ title }) => <h1>{title}</h1>,
+    },
+  },
+};
+
+export const caseQElements = () => [
+  <AutoField
+    key="object"
+    field={caseQLink.objectFields.label}
+    value=""
+    onChange={() => {}}
+  />,
+  <AutoField
+    key="array"
+    field={caseQLinks.arrayFields.label}
+    value=""
+    onChange={() => {}}
+  />,
+  <AutoField
+    key="config"
+    field={caseQConfig.components.Hero.fields!.title}
+    value=""
+    onChange={() => {}}
+  />,
+];
+
+export const CaseQWrapper = (props: FieldProps) => <AutoField {...props} />;
 
 describe("Config types", () => {
   it("compiles", () => {

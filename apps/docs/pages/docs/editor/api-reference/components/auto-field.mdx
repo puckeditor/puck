@@ -73,6 +73,8 @@ const config = {
 
 An object containing the user defined [Field](/docs/editor/api-reference/fields) configuration.
 
+[Slot fields](/docs/editor/api-reference/fields/slot) are not supported. A slot's value is only turned into a renderable component when the slot is defined in a component's `fields`, so `<AutoField>` renders nothing for a slot field.
+
 ### `onChange`
 
 A callback that triggers when the value changes.

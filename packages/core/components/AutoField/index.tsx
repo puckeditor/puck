@@ -353,10 +353,18 @@ function AutoFieldPublicInternal<
   return <AutoFieldInternal<ValueType, FieldType> {...internalProps} />;
 }
 
+// Slot fields can't be rendered by AutoField. Only reject fields known to be
+// slots, so a wider type like `Field` still compiles.
+type NotSlot<FieldType> = [FieldType] extends [{ type: "slot" }]
+  ? never
+  : unknown;
+
 export function AutoField<
   ValueType = any,
   FieldType extends FieldNoLabel<ValueType> = FieldNoLabel<ValueType>
->(props: FieldProps<FieldType, ValueType> & { value: any }) {
+>(
+  props: FieldProps<FieldType & NotSlot<FieldType>, ValueType> & { value: any }
+) {
   const id = useSafeId();
 
   if (props.field.type === "slot") {
