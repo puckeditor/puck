@@ -52,11 +52,24 @@ export const loadOverrides = ({
     ...overrides?.fieldTypes,
   };
 
+  // Keep track of the last non-null override, so plugins can compose with it after a plugin hides it
+  const prevOverrides: Partial<Overrides> = { ...overrides };
+
   plugins?.forEach((plugin) => {
     if (!plugin.overrides) return;
 
     Object.keys(plugin.overrides).forEach((_overridesType) => {
       const overridesType = _overridesType as keyof Overrides;
+
+      // This plugin is hiding the drawer search,
+      // hide it regardless of any previous plugin's override.
+      if (
+        overridesType === "drawerSearch" &&
+        plugin.overrides?.drawerSearch === null
+      ) {
+        collected.drawerSearch = null;
+        return;
+      }
 
       if (!plugin.overrides?.[overridesType]) return;
 
@@ -88,14 +101,15 @@ export const loadOverrides = ({
         return;
       }
 
-      const childNode = collected[overridesType];
+      const prevNonNullOverride = prevOverrides[overridesType];
 
       const Comp = curryPluginOverrides(
         plugin.overrides[overridesType],
-        childNode
+        prevNonNullOverride
       );
 
       collected[overridesType] = Comp;
+      prevOverrides[overridesType] = Comp;
     });
   });
 

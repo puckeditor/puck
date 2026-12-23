@@ -125,6 +125,70 @@ describe("load-overrides", () => {
     );
   });
 
+  it("should hide the drawer search when the last plugin sets it to null", () => {
+    const loaded = loadOverrides({
+      overrides: {
+        drawerSearch: ({ children }) => `${children} | 1` as any,
+      },
+      plugins: [
+        {
+          overrides: {
+            drawerSearch: ({ children }) => `${children} | 2` as any,
+          },
+        },
+        {
+          overrides: {
+            drawerSearch: null,
+          },
+        },
+        {
+          overrides: {
+            drawerSearch: ({ children }) => `${children} | 3` as any,
+          },
+        },
+        {
+          overrides: {
+            drawerSearch: null,
+          },
+        },
+      ],
+    });
+
+    expect(loaded.drawerSearch).toBeNull();
+  });
+
+  it("should show the drawer search when the last plugin sets it to a value regardless of previous nulls", () => {
+    const loaded = loadOverrides({
+      overrides: {
+        drawerSearch: ({ children }) => `${children} | 1` as any,
+      },
+      plugins: [
+        {
+          overrides: {
+            drawerSearch: null,
+          },
+        },
+        {
+          overrides: {
+            drawerSearch: ({ children }) => `${children} | 2` as any,
+          },
+        },
+        {
+          overrides: {
+            drawerSearch: null,
+          },
+        },
+        {
+          overrides: {
+            drawerSearch: ({ children }) => `${children} | 3` as any,
+          },
+        },
+      ],
+    });
+
+    expect(loaded.drawerSearch!({ children: "0" })).toBe("0 | 1 | 2 | 3");
+  });
+
   it("shouldn't collide field type overrides", () => {
     const loaded = loadOverrides({
       overrides: {

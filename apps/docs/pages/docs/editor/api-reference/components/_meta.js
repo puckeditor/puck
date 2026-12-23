@@ -8,6 +8,7 @@ const menu = {
   "auto-field": {},
   drawer: {},
   "drawer-item": {},
+  "drawer-search": {},
   "drop-zone": {},
   "field-group": {},
   "field-group-item": {},

@@ -1,10 +1,22 @@
-import { useComponentList } from "../../../../lib/use-component-list";
-import { useAppStore } from "../../../../store";
-import { ComponentList } from "../../../ComponentList";
 import { useMemo } from "react";
 
+import getClassNameFactory from "../../../../lib/get-class-name-factory";
+
+import { Drawer } from "../../../Drawer";
+import { ComponentList } from "../../../ComponentList";
+
+import { useAppStore } from "../../../../store";
+import { useComponentList } from "../../../../lib/use-component-list";
+import { useSafeId } from "../../../../lib/use-safe-id";
+
+import styles from "./styles.module.css";
+
+const getClassName = getClassNameFactory("Components", styles);
+
 export const Components = () => {
+  const uniqueId = useSafeId();
   const overrides = useAppStore((s) => s.overrides);
+  const isFiltering = useAppStore((s) => !!s.state.ui.componentListQuery);
 
   const componentList = useComponentList();
 
@@ -20,7 +32,12 @@ export const Components = () => {
 
   return (
     <Wrapper>
-      {componentList ? componentList : <ComponentList id="all" />}
+      <Drawer.Search className={getClassName("search")} />
+      {isFiltering ? (
+        <ComponentList id={`__puck_filtered_${uniqueId}`} />
+      ) : (
+        componentList || <ComponentList id={`all_${uniqueId}`} />
+      )}
     </Wrapper>
   );
 };

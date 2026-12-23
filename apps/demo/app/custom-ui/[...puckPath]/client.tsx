@@ -316,34 +316,50 @@ const CustomPuck = ({ dataKey }: { dataKey: string }) => {
 
 const CustomDrawer = () => {
   const getPermissions = usePuck((s) => s.getPermissions);
+  const query = usePuck(
+    (s) => s.appState.ui.componentListQuery ?? ""
+  ).toLowerCase();
 
   return (
-    <Drawer>
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fill, minmax(256px, 1fr))",
-          pointerEvents: "all",
-          padding: "16px",
-          background: "var(--puck-color-grey-12)",
-          gap: 8,
-        }}
-      >
-        {Object.keys(config.components).map((componentKey, componentIndex) => {
-          const canInsert = getPermissions({
-            type: componentKey as keyof UserConfig["components"],
-          }).insert;
+    <div
+      style={{
+        pointerEvents: "all",
+        padding: "16px",
+        background: "var(--puck-color-grey-12)",
+      }}
+    >
+      <Drawer.Search />
+      <Drawer>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fill, minmax(256px, 1fr))",
+            gap: 8,
+            marginTop: 8,
+          }}
+        >
+          {Object.keys(config.components).map(
+            (componentKey, componentIndex) => {
+              const type = componentKey as keyof UserConfig["components"];
+              const label = config.components[type].label ?? componentKey;
 
-          return (
-            <Drawer.Item
-              key={componentKey}
-              name={componentKey}
-              isDragDisabled={!canInsert}
-            />
-          );
-        })}
-      </div>
-    </Drawer>
+              if (!label.toLowerCase().includes(query)) return null;
+
+              const canInsert = getPermissions({ type }).insert;
+
+              return (
+                <Drawer.Item
+                  key={componentKey}
+                  name={componentKey}
+                  label={label}
+                  isDragDisabled={!canInsert}
+                />
+              );
+            }
+          )}
+        </div>
+      </Drawer>
+    </div>
   );
 };
 

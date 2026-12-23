@@ -1,0 +1,31 @@
+---
+title: <Drawer.Search>
+description: "API reference for <Drawer.Search>, which renders the search field that filters the Puck drawer."
+---
+
+# \<Drawer.Search\>
+
+A search field that filters the component list.
+
+```tsx {6} copy
+import { Puck, Drawer } from "@puckeditor/core";
+
+export function Editor() {
+  return (
+    <Puck>
+      <Drawer.Search />
+    </Puck>
+  );
+}
+```
+## Props
+
+| Prop                      | Example                  | Type   | Status |
+| ------------------------- | ------------------------ | ------ | ------ |
+| [`className`](#classname) | `className: "my-search"` | String | -      |
+
+## Optional props
+
+### `className`
+
+A class name for the element that wraps the search.

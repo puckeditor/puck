@@ -13,6 +13,7 @@ export const overrideKeys = [
   "fieldLabel",
   "drawer",
   "drawerItem",
+  "drawerSearch",
   "componentOverlay",
   "outline",
   "puck",
@@ -50,10 +51,12 @@ export type Overrides<UserConfig extends Config = Config> = OverridesGeneric<{
     readOnly?: boolean;
     className?: string;
   }>;
-  components: RenderFunc; // DEPRECATED
+  components: RenderFunc<{ children: ReactNode }>; // DEPRECATED
   componentItem: RenderFunc<{ children: ReactNode; name: string }>; // DEPRECATED
-  drawer: RenderFunc;
+  drawer: RenderFunc<{ children: ReactNode }>;
   drawerItem: RenderFunc<{ children: ReactNode; name: string }>;
+  /** Set to `null` to hide the drawer search. */
+  drawerSearch: RenderFunc<{ children: ReactNode }> | null;
   iframe: RenderFunc<{ children: ReactNode; document?: Document }>;
   outline: RenderFunc;
   componentOverlay: RenderFunc<{
