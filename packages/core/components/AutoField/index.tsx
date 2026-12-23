@@ -193,8 +193,9 @@ function AutoFieldInternal<
   }, []);
 
   let Children = useMemo(() => {
-    if (field.type !== "custom" && field.type !== "slot") {
-      return defaultFields[field.type];
+    // Field types added by the user have no default field either
+    if (field.type in defaultFields) {
+      return defaultFields[field.type as keyof typeof defaultFields];
     }
 
     return (_props: any) => null;
