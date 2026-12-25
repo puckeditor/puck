@@ -355,13 +355,17 @@ const DragDropContextClient = ({
     update: updateLinePlaceholder,
   } = useLinePlaceholder(zoneStore);
 
+  const isLoading = useAppStore((s) => s.status === "LOADING");
+
+  // Stay out of edit mode until the preview mounts, so drop zones don't render
+  // user components on the server when the iframe is disabled
   const nextContextValue = useMemo<DropZoneContext>(
     () => ({
-      mode: "edit",
+      mode: isLoading ? undefined : "edit",
       areaId: "root",
       depth: 0,
     }),
-    []
+    [isLoading]
   );
 
   return (

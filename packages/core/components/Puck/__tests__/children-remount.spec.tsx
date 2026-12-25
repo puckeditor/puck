@@ -70,6 +70,7 @@ describe("Puck children", () => {
   // With the iframe the preview goes LOADING -> MOUNTED (AutoFrame's mount
   // effect) -> READY (after load and styles). Custom layout children must
   // survive the switch out of LOADING, otherwise their local state is lost.
+  // jsdom doesn't load srcdoc, so this one stops at MOUNTED.
   // This uses the real dnd-kit provider on purpose: it mounts during LOADING.
   it("does not remount children when the preview mounts", async () => {
     render(
@@ -79,7 +80,6 @@ describe("Puck children", () => {
       </Puck>
     );
 
-    // Let the iframe finish loading so the later READY transition is covered
     await act(async () => {});
 
     expect(mounts).toBe(1);
@@ -120,6 +120,32 @@ describe("Puck children", () => {
     );
 
     expect(container.querySelector("iframe")).toBe(iframe);
+    expect(mounts).toBe(1);
+    expect(unmounts).toBe(0);
+  });
+
+  // User components may read browser globals while rendering
+  it("renders components only in the browser when the iframe is disabled", async () => {
+    const renderText = jest.fn(() => <p>Preview content</p>);
+    const editor = (
+      <Puck
+        config={{ components: { Text: { render: renderText } } }}
+        data={{ content: [{ type: "Text", props: { id: "text-1" } }] }}
+        iframe={{ enabled: false }}
+      >
+        <Probe />
+        <Puck.Preview />
+      </Puck>
+    );
+
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    container.innerHTML = renderToString(editor);
+    expect(renderText).not.toHaveBeenCalled();
+
+    render(editor, { container, hydrate: true });
+
+    await waitFor(() => expect(container).toHaveTextContent("Preview content"));
     expect(mounts).toBe(1);
     expect(unmounts).toBe(0);
   });
