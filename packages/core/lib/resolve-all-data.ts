@@ -98,7 +98,12 @@ export async function resolveAllData<
 
   const result: Data = defaultData({});
 
-  result.root = await resolveNode(defaultedData.root, null, defaultedData.root);
+  // DEPRECATED - handle legacy root props
+  const root = defaultedData.root.props
+    ? defaultedData.root
+    : { props: defaultedData.root as RootProps };
+
+  result.root = await resolveNode(root, null, root);
   result.content = await processContent(
     defaultedData.content,
     toComponent(result.root),

@@ -58,7 +58,9 @@ export function transformProps<
 
   // DEPRECATED - handle legacy root props
   if (!defaultedData.root.props) {
-    updatedData.root = updatedData.root.props as any;
+    updatedData.root = propTransforms["root"]
+      ? (updatedData.root.props as any)
+      : defaultedData.root;
   }
 
   return updatedData;

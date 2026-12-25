@@ -38,6 +38,17 @@ describe("transformProps method", () => {
     });
   });
 
+  // DEPRECATED
+  it("should keep the props of legacy roots without a root transform", () => {
+    expect(
+      transformProps({ content: [], root: { title: "Hello, world" } }, {})
+    ).toEqual({
+      content: [],
+      root: { title: "Hello, world" },
+      zones: {},
+    });
+  });
+
   it("should migrate props for a specified component", () => {
     expect(
       transformProps(

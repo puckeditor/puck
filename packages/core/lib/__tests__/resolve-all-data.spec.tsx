@@ -170,6 +170,29 @@ describe("resolve-data", () => {
     ).toBe(true);
   });
 
+  // DEPRECATED
+  it("should keep the props of legacy roots", async () => {
+    const resolveData = jest.fn(async ({ props }: RootData) => ({
+      props: { subtitle: `About ${props?.title}` },
+    }));
+
+    const config: Config = {
+      components: {},
+      root: { fields: { title: { type: "text" } }, resolveData },
+    };
+
+    const result = await resolveAllData(
+      { content: [], root: { title: "Hello, world" } },
+      config
+    );
+
+    expect(result.root.props).toEqual({
+      id: "root",
+      title: "Hello, world",
+      subtitle: "About Hello, world",
+    });
+  });
+
   it("should receive the parent component in params", async () => {
     const item1_2_1 = {
       type: "ComponentWithResolveProps",
