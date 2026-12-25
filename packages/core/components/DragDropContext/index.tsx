@@ -355,13 +355,17 @@ const DragDropContextClient = ({
     update: updateLinePlaceholder,
   } = useLinePlaceholder(zoneStore);
 
+  const isLoading = useAppStore((s) => s.status === "LOADING");
+
+  // Stay out of edit mode until the preview mounts, so drop zones don't render
+  // user components on the server when the iframe is disabled
   const nextContextValue = useMemo<DropZoneContext>(
     () => ({
-      mode: "edit",
+      mode: isLoading ? undefined : "edit",
       areaId: "root",
       depth: 0,
     }),
-    []
+    [isLoading]
   );
 
   return (
@@ -796,17 +800,14 @@ const DragDropContextClient = ({
   );
 };
 
+// The wrapper around `children` must have the same element type in every
+// status. Switching it (e.g. returning bare `children` while LOADING) makes
+// React remount everything below it, resetting state in <Puck> children.
 export const DragDropContext = ({
   children,
   disableAutoScroll,
   behavior,
 }: DragDropContextProps) => {
-  const status = useAppStore((s) => s.status);
-
-  if (status === "LOADING") {
-    return children;
-  }
-
   return (
     <DragDropContextClient
       disableAutoScroll={disableAutoScroll}

@@ -304,7 +304,7 @@ exports[`Puck should generate the correct state on mount 1`] = `
   ],
   "zoomConfig": {
     "autoZoom": NaN,
-    "rootHeight": 0,
+    "rootHeight": NaN,
     "zoom": NaN,
   },
 }
