@@ -26,6 +26,7 @@ export const Outline = () => {
   const config = useAppStore((s) => s.config);
   const nodes = useAppStore((s) => s.state.indexes.nodes);
   const zones = useAppStore((s) => s.state.indexes.zones);
+  const resolvedLabels = useAppStore((s) => s.labels.resolvedLabels);
   const selectedId = useAppStore((s) => s.selectedItem?.props.id || null);
   const componentFallbackLabel = useMessage("label-component");
 
@@ -40,12 +41,13 @@ export const Outline = () => {
           config,
           label: rootZones.length === 1 ? "" : zoneCompound.split(":")[1],
           nodes,
+          resolvedLabels,
           zoneCompound,
           zones,
           componentFallbackLabel,
         })
       ),
-    [config, nodes, rootZones, zones, componentFallbackLabel]
+    [config, nodes, resolvedLabels, rootZones, zones, componentFallbackLabel]
   );
 
   const Wrapper = useMemo(

@@ -31,6 +31,7 @@ import {
   type PermissionsSlice,
 } from "./slices/permissions";
 import { createFieldsSlice, type FieldsSlice } from "./slices/fields";
+import { createLabelsSlice, type LabelsSlice } from "./slices/labels";
 import { resolveComponentData } from "../lib/resolve-component-data";
 import { walkAppState } from "../lib/data/walk-app-state";
 import { toRoot } from "../lib/data/to-root";
@@ -94,6 +95,7 @@ export type AppStore<
   dnd?: DndConfig;
   fields: FieldsSlice;
   history: HistorySlice;
+  labels: LabelsSlice;
   nodes: NodesSlice;
   permissions: PermissionsSlice;
   fieldTransforms: FieldTransforms;
@@ -136,6 +138,7 @@ export const createAppStore = (initialAppStore?: Partial<AppStore>) =>
       ...initialAppStore,
       fields: createFieldsSlice(set, get),
       history: createHistorySlice(set, get),
+      labels: createLabelsSlice(set, get),
       nodes: createNodesSlice(set, get),
       permissions: createPermissionsSlice(set, get),
       getCurrentData: () => {

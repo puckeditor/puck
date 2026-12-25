@@ -179,6 +179,11 @@ exports[`Puck should generate the correct state on mount 1`] = `
     "waitForStyles": true,
   },
   "instanceId": Any<String>,
+  "labels": {
+    "cache": {},
+    "resolveLabels": [Function],
+    "resolvedLabels": {},
+  },
   "metadata": undefined,
   "nodes": {
     "registerNode": [Function],

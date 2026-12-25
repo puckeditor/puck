@@ -15,6 +15,7 @@ import { DraggableComponent } from "../DraggableComponent";
 import { setupZone } from "../../lib/data/setup-zone";
 import { rootAreaId, rootDroppableId } from "../../lib/root-droppable-id";
 import { getClassNameFactory } from "../../lib";
+import { getInstanceLabel } from "../../lib/get-instance-label";
 import styles from "./styles.module.css";
 import {
   DropZoneContext,
@@ -182,7 +183,17 @@ const DropZoneChild = ({
     type: item?.type?.toString() ?? "",
   });
 
-  let label = componentConfig?.label ?? item?.type.toString() ?? componentLabel;
+  const instanceLabel = useAppStore((s) =>
+    item?.type
+      ? getInstanceLabel(
+          { type: item.type, id: componentId },
+          s.config,
+          s.labels.resolvedLabels
+        )
+      : undefined
+  );
+
+  let label = instanceLabel ?? item?.type.toString() ?? componentLabel;
 
   const defaultsProps = useMemo(
     () => ({

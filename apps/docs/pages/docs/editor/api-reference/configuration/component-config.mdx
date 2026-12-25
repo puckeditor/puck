@@ -40,6 +40,7 @@ const config = {
 | [`renderFields()`](#renderfieldsprops)                   | `renderFields: ({ fields }) => <div />`         | Function | -        |
 | [`resolveData()`](#resolvedatadata-params)               | `resolveData: async ({ props }) => ({ props })` | Object   | -        |
 | [`resolveFields()`](#resolvefieldsdata-params)           | `resolveFields: async ({ props }) => ({})`      | Object   | -        |
+| [`resolveLabel()`](#resolvelabeldata-params)             | `resolveLabel: ({ props }) => props.title`      | Function | -        |
 | [`resolvePermissions()`](#resolvepermissionsdata-params) | `resolvePermissions: async ({ props }) => ({})` | Object   | -        |
 
 ## Required params
@@ -251,7 +252,7 @@ const config = {
 
 ### `label`
 
-A label to show when referring to your component within the Puck editor. Defaults to the key of your component.
+A label to show when referring to your component within the Puck editor. Defaults to the key of your component. Use [`resolveLabel`](#resolvelabeldata-params) to set a label for each component instance.
 
 ```tsx {4} copy showLineNumbers
 const config = {
@@ -653,6 +654,85 @@ An object containing the global metadata provided to the [`<Puck>`](/docs/editor
 ##### `params.parent`
 
 The parent data object if this item is within a [DropZone](/docs/editor/api-reference/components/drop-zone).
+
+### `resolveLabel(data, params)`
+
+Dynamically set the label for a specific component instance. Shown when referring to the instance within the Puck editor, such as in the outline, breadcrumbs and action bar. Supports asynchronous calls.
+
+Uses the static [`label`](#label) until the label resolves, or if an empty value is returned. Resolved labels are not added to the component data.
+
+This function is triggered when [`<Puck>`](/docs/editor/api-reference/components/puck) renders, when the component is inserted, when its data changes, when it's moved to a different parent, or when the config changes.
+
+```tsx {5} copy filename="Example using the title as the label" showLineNumbers
+const config = {
+  components: {
+    HeadingBlock: {
+      label: "Heading Block",
+      resolveLabel: ({ props }) => props.title,
+      // ...
+    },
+  },
+};
+```
+
+#### Args
+
+| Prop     | Example                                                                                           | Type   |
+| -------- | ------------------------------------------------------------------------------------------------- | ------ |
+| `data`   | `{ props: { title: "Hello, world" }, readOnly: {} }`                                              | Object |
+| `params` | `{ appState: {}, changed: {}, label: "", lastData: {}, lastLabel: "", metadata: {}, parent: {} }` | Object |
+
+##### `data.props`
+
+The current props for the component.
+
+##### `data.readOnly`
+
+The fields currently set to read-only for this component.
+
+##### `params.appState`
+
+An object describing the [AppState](/docs/editor/api-reference/data-model/app-state).
+
+##### `params.changed`
+
+An object describing which props have changed on this component since the last time this function was called. This helps prevent duplicate calls when making async operations.
+
+```tsx copy {2-4} /changed/1 filename="Example only updating the label when 'productId' changes"
+const resolveLabel = async ({ props }, { changed, lastLabel }) => {
+  if (!changed.productId) {
+    return lastLabel; // Return the last label unless the `productId` prop has changed
+  }
+
+  return await fetchProductName(props.productId);
+};
+```
+
+##### `params.label`
+
+The static label for this component as defined by [`label`](#label).
+
+##### `params.lastData`
+
+The data object from the previous run of this function.
+
+##### `params.lastLabel`
+
+The label returned by the previous run of this function. `null` if there wasn't one, if it returned an empty label or threw an error, or if the config has changed since.
+
+##### `params.metadata`
+
+An object containing the global metadata provided to the [`<Puck>`](/docs/editor/api-reference/components/puck#metadata) component, merged with any metadata defined in this [component's config](#metadata).
+
+##### `params.parent`
+
+The [component data](/docs/editor/api-reference/data-model/component-data) of the parent.
+
+If the parent implements [resolveData](#resolvedatadata-params), this parameter will return the unresolved data on initial render.
+
+#### Returns
+
+A string to use as the label. Falls back to the static [`label`](#label) if empty, `null` or `undefined`, or if the function throws an error.
 
 ### `resolvePermissions(data, params)`
 

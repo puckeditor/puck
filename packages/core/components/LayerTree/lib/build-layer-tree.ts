@@ -1,6 +1,7 @@
 import { Config } from "../../../types";
 import { NodeIndex, ZoneIndex } from "../../../types/Internal";
 import { getSlotField } from "../../../lib/data/get-slot-field";
+import { getInstanceLabel } from "../../../lib/get-instance-label";
 import { LayerNode, LayerZone } from "../types";
 
 const getZonesByParent = (zones: ZoneIndex): Record<string, string[]> => {
@@ -43,6 +44,7 @@ const buildLayerNode = ({
   itemId,
   index,
   nodes,
+  resolvedLabels,
   zoneCompound,
   zones,
   zonesByParent,
@@ -52,6 +54,7 @@ const buildLayerNode = ({
   itemId: string;
   index: number;
   nodes: NodeIndex;
+  resolvedLabels: Record<string, string | undefined>;
   zoneCompound: string;
   zones: ZoneIndex;
   zonesByParent: Record<string, string[]>;
@@ -60,7 +63,12 @@ const buildLayerNode = ({
   const nodeData = nodes[itemId];
   const componentType =
     nodeData?.data.type?.toString() ?? componentFallbackLabel;
-  const label = config.components[componentType]?.label ?? componentType;
+  const label =
+    getInstanceLabel(
+      { type: componentType, id: itemId },
+      config,
+      resolvedLabels
+    ) ?? componentType;
   const childZoneCompounds = zonesByParent[itemId] || [];
 
   return {
@@ -68,6 +76,7 @@ const buildLayerNode = ({
       buildLayerTree({
         config,
         nodes,
+        resolvedLabels,
         zoneCompound: childZoneCompound,
         zones,
         zonesByParent,
@@ -88,6 +97,8 @@ export interface BuildLayerTreeProps {
   label?: string;
   /** The object with all the Puck nodes (from the app store) */
   nodes: NodeIndex;
+  /** The labels returned by `resolveLabel`, by component id (from the app store) */
+  resolvedLabels: Record<string, string | undefined>;
   /** The compound zone identifier ({parent component id}:{slot/dropzone name}) */
   zoneCompound: string;
   /** The object with all the Puck zones (from the app store) */
@@ -105,6 +116,7 @@ export const buildLayerTree = ({
   config,
   label,
   nodes,
+  resolvedLabels,
   zoneCompound,
   zones,
   zonesByParent = getZonesByParent(zones),
@@ -119,6 +131,7 @@ export const buildLayerTree = ({
         itemId,
         index,
         nodes,
+        resolvedLabels,
         zoneCompound,
         zones,
         zonesByParent,

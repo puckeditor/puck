@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { FormInput } from "lucide-react";
 import { useAppStore } from "../../store";
+import { getInstanceLabel } from "../../lib/get-instance-label";
 import { useMessage } from "../../lib/use-message";
 import { PluginInternal } from "../../types/Internal";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
@@ -16,7 +17,11 @@ const CurrentTitle = () => {
     const selectedItem = s.selectedItem;
 
     return selectedItem
-      ? s.config.components[selectedItem.type]?.label ?? selectedItem.type
+      ? getInstanceLabel(
+          { type: selectedItem.type, id: selectedItem.props.id },
+          s.config,
+          s.labels.resolvedLabels
+        ) ?? selectedItem.type
       : null;
   });
 
