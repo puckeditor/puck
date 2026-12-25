@@ -98,6 +98,18 @@ type ComponentConfigInternal<
       parent: ComponentData | null;
     }
   ) => Promise<Partial<Permissions>> | Partial<Permissions>;
+  resolveLabel?: (
+    data: DataShape,
+    params: {
+      changed: Partial<Record<keyof FieldProps, boolean> & { id: string }>;
+      label: string | undefined;
+      lastLabel: string | null;
+      lastData: DataShape | null;
+      metadata: ComponentMetadata;
+      appState: AppState;
+      parent: ComponentData | null;
+    }
+  ) => Promise<string | null | undefined> | string | null | undefined;
   metadata?: ComponentMetadata;
 } & ComponentConfigExtensions;
 

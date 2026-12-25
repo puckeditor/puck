@@ -6,6 +6,7 @@ import styles from "./styles.module.css";
 import { useInjectUiCss } from "../../../../lib/use-inject-css";
 import { useBrowserLayoutEffect } from "../../../../lib/use-browser-layout-effect";
 import { useAppStore, useAppStoreApi } from "../../../../store";
+import { getInstanceLabel } from "../../../../lib/get-instance-label";
 import { useMessage } from "../../../../lib/use-message";
 import { DefaultOverride } from "../../../DefaultOverride";
 import { monitorHotkeys, useMonitorHotkeys } from "../../../../lib/use-hotkey";
@@ -37,9 +38,16 @@ const FieldSideBar = () => {
   const pageLabel = useMessage("label-page");
   const title = useAppStore((s) =>
     s.selectedItem
-      ? s.config.components[s.selectedItem.type]?.["label"] ??
-        s.selectedItem.type.toString()
-      : s.config.root?.label
+      ? getInstanceLabel(
+          { type: s.selectedItem.type, id: s.selectedItem.props.id },
+          s.config,
+          s.labels.resolvedLabels
+        ) ?? s.selectedItem.type.toString()
+      : getInstanceLabel(
+          { type: "root", id: "root" },
+          s.config,
+          s.labels.resolvedLabels
+        )
   );
 
   return (

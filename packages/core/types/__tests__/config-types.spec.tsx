@@ -229,6 +229,25 @@ export const caseI2: ComponentConfig<{ props: { title: string } }> = {
   render: ({ title }) => <h1>{title}</h1>,
 };
 
+// I3: `resolveLabel` receives typed data and must return a string
+export const caseI3: ComponentConfig<{ title: string }> = {
+  resolveLabel: async (data, { lastLabel, label }) => {
+    expectNotAny(data.props.title);
+    expectType<string>(data.props.title);
+    expectType<string | null>(lastLabel);
+    expectType<string | undefined>(label);
+
+    return data.props.title;
+  },
+  render: ({ title }) => <h1>{title}</h1>,
+};
+
+export const caseI3Invalid: ComponentConfig<{ title: string }> = {
+  // @ts-expect-error labels must be strings
+  resolveLabel: () => 1,
+  render: ({ title }) => <h1>{title}</h1>,
+};
+
 // J: unknown field types are still rejected when nested
 export const caseJ: ComponentConfig<{
   props: { object: { nested: { image: string } } };

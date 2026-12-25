@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useAppStore, useAppStoreApi } from "../store";
 import { useMessage } from "./use-message";
 import { ItemSelector } from "./data/get-item";
+import { getInstanceLabel } from "./get-instance-label";
 
 export type Breadcrumb = {
   label: string;
@@ -12,6 +13,7 @@ export type Breadcrumb = {
 export const useBreadcrumbs = (renderCount?: number) => {
   const selectedId = useAppStore((s) => s.selectedItem?.props.id);
   const config = useAppStore((s) => s.config);
+  const resolvedLabels = useAppStore((s) => s.labels.resolvedLabels);
   const path = useAppStore((s) => s.state.indexes.nodes[selectedId]?.path);
   const appStore = useAppStoreApi();
 
@@ -25,7 +27,12 @@ export const useBreadcrumbs = (renderCount?: number) => {
 
         if (componentId === "root") {
           return {
-            label: config?.root?.label || pageLabel,
+            label:
+              getInstanceLabel(
+                { type: "root", id: "root" },
+                config,
+                resolvedLabels
+              ) || pageLabel,
             selector: null,
           };
         }
@@ -37,7 +44,11 @@ export const useBreadcrumbs = (renderCount?: number) => {
         const index = contentIds.indexOf(componentId);
 
         const label = node
-          ? config.components[node.data.type]?.label ?? node.data.type
+          ? getInstanceLabel(
+              { type: node.data.type, id: componentId },
+              config,
+              resolvedLabels
+            ) ?? node.data.type
           : componentLabel;
 
         return {
@@ -56,5 +67,5 @@ export const useBreadcrumbs = (renderCount?: number) => {
     }
 
     return breadcrumbs;
-  }, [path, renderCount, pageLabel, componentLabel]);
+  }, [path, renderCount, pageLabel, componentLabel, config, resolvedLabels]);
 };

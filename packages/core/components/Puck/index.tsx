@@ -42,6 +42,7 @@ import { defaultViewports } from "../ViewportControls/default-viewports";
 import { Viewports } from "../../types";
 import { useLoadedOverrides } from "../../lib/use-loaded-overrides";
 import { useRegisterHistorySlice } from "../../store/slices/history";
+import { useRegisterLabelsSlice } from "../../store/slices/labels";
 import { useRegisterPermissionsSlice } from "../../store/slices/permissions";
 import {
   UsePuckStoreContext,
@@ -334,6 +335,7 @@ function PuckProvider<
   }, [onChange]);
 
   useRegisterPermissionsSlice(appStore, permissions);
+  useRegisterLabelsSlice(appStore);
 
   const uPuckStore = useRegisterUsePuckStore(appStore);
 
