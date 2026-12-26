@@ -96,6 +96,8 @@ export const defaultDictionary = {
   "layout-minimize": "minimize",
   // Loader
   "loader-loading": "loading",
+  // Preview
+  "preview-frame-title": "Preview",
 } as const;
 
 export type DictionaryKey = keyof typeof defaultDictionary;
