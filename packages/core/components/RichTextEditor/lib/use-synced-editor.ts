@@ -29,6 +29,9 @@ export function useSyncedEditor({
     maxWait: 200,
   });
 
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+
   const syncingRef = useRef(false);
   const lastSyncedRef = useRef("");
   const editTimer = useRef<NodeJS.Timeout>(null);
@@ -93,19 +96,21 @@ export function useSyncedEditor({
     };
   }, [editor, onFocusChange]);
 
-  // Push debounced changes up to parent
+  // Push debounced changes up to parent only when a new edit arrives.
+  // Nested fields recreate onChange on render; replaying an old edit can
+  // overwrite other changes that have not reached the field store yet.
   useEffect(() => {
     if (debouncedState) {
       const { ui } = appStoreApi.getState().state;
 
-      onChange(debouncedState.html, {
+      onChangeRef.current(debouncedState.html, {
         field: {
           ...ui.field,
           metadata: { from: debouncedState.from, to: debouncedState.to },
         },
       });
     }
-  }, [editor, debouncedState, onChange, appStoreApi, name]);
+  }, [debouncedState, appStoreApi]);
 
   useEffect(() => {
     if (!editor || editor.isDestroyed) return;
