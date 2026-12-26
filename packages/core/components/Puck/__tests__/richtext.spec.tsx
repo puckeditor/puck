@@ -536,3 +536,127 @@ describe("Puck - inline richtext keyboard undo", () => {
     ).toBe(true);
   });
 });
+
+describe("Puck - richtext inside an array field", () => {
+  const originalGetClientRects = Range.prototype.getClientRects;
+  const originalGetBoundingClientRect = Range.prototype.getBoundingClientRect;
+
+  beforeAll(() => {
+    Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+    Range.prototype.getBoundingClientRect = () => new DOMRect();
+  });
+
+  afterAll(() => {
+    Range.prototype.getClientRects = originalGetClientRects;
+    Range.prototype.getBoundingClientRect = originalGetBoundingClientRect;
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("keeps new array items after editing an expanded richtext field", async () => {
+    const config: Config = {
+      components: {
+        List: {
+          fields: {
+            items: {
+              type: "array",
+              label: "Items",
+              arrayFields: {
+                title: { type: "text" },
+                body: { type: "richtext", contentEditable: false },
+              },
+              getItemSummary: (item) => item.title,
+              defaultItemProps: (index) => ({
+                title: `New item ${index}`,
+                body: "<p></p>",
+              }),
+            },
+          },
+          render: ({ items }) => (
+            <ul data-testid="list-output">
+              {items.map((item: { title: string }, index: number) => (
+                <li key={index}>{item.title}</li>
+              ))}
+            </ul>
+          ),
+        },
+      },
+    };
+
+    const data: Data = {
+      root: { props: {} },
+      content: [
+        {
+          type: "List",
+          props: {
+            id: "list-1",
+            items: [{ title: "First item", body: "<p>Start</p>" }],
+          },
+        },
+      ],
+    };
+
+    const { container } = render(
+      <Puck config={config} data={data} iframe={{ enabled: false }}>
+        <Puck.Fields />
+        <Puck.Preview />
+      </Puck>
+    );
+    await flush();
+
+    const { appStore } = getInternal();
+    act(() => {
+      appStore.getState().setUi({
+        itemSelector: { index: 0, zone: "root:default-zone" },
+      });
+    });
+    await flush();
+
+    fireEvent.click(
+      screen
+        .getAllByText("First item")
+        .find((element) => element.closest("button"))!
+    );
+
+    let pm!: HTMLElement;
+    await waitFor(() => {
+      const element = container.querySelector<HTMLElement>(".ProseMirror");
+      expect(element).not.toBeNull();
+      pm = element!;
+    });
+
+    act(() => {
+      pm.focus();
+      fireEvent.focus(pm);
+    });
+
+    await waitFor(() => {
+      expect(appStore.getState().currentRichText?.editor).toBeTruthy();
+    });
+
+    act(() => {
+      appStore
+        .getState()
+        .currentRichText!.editor.commands.insertContent(" edited");
+    });
+
+    const getItems = () =>
+      appStore.getState().state.data.content[0].props.items;
+
+    await waitFor(() => {
+      expect(getItems()[0].body).toContain("edited");
+    });
+
+    const add = screen.getByTitle("Add item to Items");
+
+    for (let count = 2; count <= 3; count++) {
+      fireEvent.click(add);
+      await flush();
+      expect(getItems()).toHaveLength(count);
+      expect(getItems()[0].body).toContain("edited");
+      expect(screen.getByTestId("list-output").children).toHaveLength(count);
+    }
+  });
+});
