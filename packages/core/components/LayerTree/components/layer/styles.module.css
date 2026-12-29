@@ -60,6 +60,10 @@
   flex-shrink: 0;
 }
 
+.Layer-caret:dir(rtl) {
+  transform: scaleX(-1);
+}
+
 .Layer-caret svg {
   height: var(--_puck-outline-caret-size);
   width: var(--_puck-outline-caret-size);
