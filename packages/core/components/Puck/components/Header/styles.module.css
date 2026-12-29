@@ -15,11 +15,11 @@
 
 @media (min-width: 638px) {
   .PuckHeader {
-    padding-left: 67px;
+    padding-inline-start: 67px;
   }
 
   .PuckHeader--hidePlugins {
-    padding-left: 0;
+    padding-inline-start: 0;
   }
 }
 
@@ -35,11 +35,12 @@
 
 @media (min-width: 638px) {
   .PuckHeader-inner {
-    border-left: var(--puck-border-width-regular) solid var(--puck-color-border);
+    border-inline-start: var(--puck-border-width-regular) solid
+      var(--puck-color-border);
   }
 
   .PuckHeader--hidePlugins .PuckHeader-inner {
-    border-left: none;
+    border-inline-start: none;
   }
 }
 

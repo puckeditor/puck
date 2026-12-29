@@ -38,3 +38,7 @@
   display: flex;
   gap: var(--puck-space-1);
 }
+
+.Breadcrumbs-breadcrumb:dir(rtl) > svg {
+  transform: scaleX(-1);
+}

@@ -199,30 +199,30 @@ select.Input-input {
 }
 
 .Input-radio:first-of-type {
-  border-bottom-left-radius: var(--_puck-field-radio-radius);
-  border-top-left-radius: var(--_puck-field-radio-radius);
+  border-end-start-radius: var(--_puck-field-radio-radius);
+  border-start-start-radius: var(--_puck-field-radio-radius);
 }
 
 .Input-radio:first-of-type .Input-radioInner {
-  border-bottom-left-radius: calc(
+  border-end-start-radius: calc(
     var(--_puck-field-radio-radius) - var(--_puck-field-radio-border-width)
   );
-  border-top-left-radius: calc(
+  border-start-start-radius: calc(
     var(--_puck-field-radio-radius) - var(--_puck-field-radio-border-width)
   );
 }
 
 .Input-radio:last-of-type {
-  border-bottom-right-radius: var(--_puck-field-radio-radius);
+  border-end-end-radius: var(--_puck-field-radio-radius);
   border-inline-end: 0;
-  border-top-right-radius: var(--_puck-field-radio-radius);
+  border-start-end-radius: var(--_puck-field-radio-radius);
 }
 
 .Input-radio:last-of-type .Input-radioInner {
-  border-bottom-right-radius: calc(
+  border-end-end-radius: calc(
     var(--_puck-field-radio-radius) - var(--_puck-field-radio-border-width)
   );
-  border-top-right-radius: calc(
+  border-start-end-radius: calc(
     var(--_puck-field-radio-radius) - var(--_puck-field-radio-border-width)
   );
 }
