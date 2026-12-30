@@ -4,6 +4,7 @@ import { getClassNameFactory } from "../../lib";
 import { clamp } from "../../lib/math";
 import {
   getItemEdgeAccessors,
+  resolveItemFlow,
   resolveZoneFlow,
 } from "../../lib/dnd/resolve-flow";
 import { getComponentSelector } from "../../lib/dom-selectors";
@@ -51,19 +52,33 @@ export const LinePlaceholder = ({
 
       if (!el) return undefined;
 
-      return { el, rect: el.getBoundingClientRect() };
+      return {
+        el,
+        rect: el.getBoundingClientRect(),
+        flow: resolveItemFlow(el, zoneFlow, win, zoneStyle),
+      };
     };
 
     const zoneRect = zoneEl.getBoundingClientRect();
     const zoneStyle = win.getComputedStyle(zoneEl);
-    const prev = getItem(index - 1);
-    const next = getItem(index);
+    const zoneFlow = resolveZoneFlow(zoneEl, win, zoneStyle);
+    let prev = getItem(index - 1);
+    let next = getItem(index);
+
+    // Where an inline item meets a block one, position the line beside the
+    // inline item.
+    if (prev && next && prev.flow.axis !== next.flow.axis) {
+      if (prev.flow.axis === "x") {
+        next = undefined;
+      } else {
+        prev = undefined;
+      }
+    }
+
     const closest = next ?? prev;
 
-    const zoneFlow = resolveZoneFlow(zoneEl, win, zoneStyle);
-
     const { horizontal, reversed, forward, start, end, isBefore } =
-      getItemEdgeAccessors(zoneFlow);
+      getItemEdgeAccessors(closest?.flow ?? zoneFlow);
 
     const gap = px(horizontal ? zoneStyle.columnGap : zoneStyle.rowGap);
     const marginOf = (

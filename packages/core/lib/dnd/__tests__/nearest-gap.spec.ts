@@ -326,3 +326,86 @@ describe("getNearestGapIndex in vertical multi-column flows", () => {
     expect(getNearestGapIndex(zone, { x: 50, y: 290 }, contentIds)).toBe(3);
   });
 });
+
+describe("getNearestGapIndex with inline items in block zones", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  const makeMixedZone = (items: (GridItemSpec & { display?: string })[]) => {
+    const zone = makeGridZone(items);
+
+    items.forEach(({ display }, index) => {
+      (zone.children[index] as HTMLElement).style.display = display ?? "block";
+    });
+
+    return zone;
+  };
+
+  // A heading, a line with two buttons and a footer:
+  //
+  // [heading------------------]
+  // [a] [b]
+  // [footer-------------------]
+  const contentIds = ["heading", "a", "b", "footer"];
+  const makePage = () =>
+    makeMixedZone([
+      { id: "heading", left: 0, top: 0, width: 600, height: 100 },
+      {
+        id: "a",
+        left: 0,
+        top: 100,
+        width: 100,
+        height: 40,
+        display: "inline-block",
+      },
+      {
+        id: "b",
+        left: 110,
+        top: 100,
+        width: 100,
+        height: 40,
+        display: "inline-block",
+      },
+      { id: "footer", left: 0, top: 140, width: 600, height: 100 },
+    ]);
+
+  it("targets the left or right of the item under the pointer", () => {
+    const zone = makePage();
+
+    expect(getNearestGapIndex(zone, { x: 10, y: 135 }, contentIds)).toBe(1);
+    expect(getNearestGapIndex(zone, { x: 90, y: 105 }, contentIds)).toBe(2);
+    expect(getNearestGapIndex(zone, { x: 120, y: 135 }, contentIds)).toBe(2);
+    expect(getNearestGapIndex(zone, { x: 200, y: 105 }, contentIds)).toBe(3);
+  });
+
+  it("stays on the line when the pointer is past its last item", () => {
+    // 380px from the end of b, but only 5px from the heading's bottom edge
+    expect(getNearestGapIndex(makePage(), { x: 590, y: 105 }, contentIds)).toBe(
+      3
+    );
+  });
+
+  it("still targets above and below the blocks around the line", () => {
+    const zone = makePage();
+
+    expect(getNearestGapIndex(zone, { x: 300, y: 10 }, contentIds)).toBe(0);
+    expect(getNearestGapIndex(zone, { x: 300, y: 90 }, contentIds)).toBe(1);
+    expect(getNearestGapIndex(zone, { x: 300, y: 150 }, contentIds)).toBe(3);
+    expect(getNearestGapIndex(zone, { x: 300, y: 230 }, contentIds)).toBe(4);
+  });
+
+  it("targets both ends of a wrapped line", () => {
+    const ids = ["a", "b", "c"];
+    const line = { width: 100, height: 40, display: "inline-block" };
+    const zone = makeMixedZone([
+      { id: "a", left: 0, top: 0, ...line },
+      { id: "b", left: 110, top: 0, ...line },
+      { id: "c", left: 0, top: 40, ...line },
+    ]);
+
+    expect(getNearestGapIndex(zone, { x: 205, y: 20 }, ids)).toBe(2);
+    expect(getNearestGapIndex(zone, { x: 5, y: 60 }, ids)).toBe(2);
+    expect(getNearestGapIndex(zone, { x: 95, y: 60 }, ids)).toBe(3);
+  });
+});

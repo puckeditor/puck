@@ -37,6 +37,7 @@ const countTracks = (template: string) => {
  *  - text direction.
  *
  * All with RTL support. Block and everything else is treated as a vertical stack in document order.
+ * Inline items inside those zones have their own flow, see `resolveItemFlow`.
  *
  * @param zoneEl The dropzone element in the DOM. This contains the items with the given flow.
  * @param win The window object of the zone element.
@@ -80,6 +81,34 @@ export const resolveZoneFlow = (
 
   // Block and everything else: a vertical stack in document order.
   return { axis: "y", reversed: false };
+};
+
+/**
+ * Resolves the flow around a single item of a drop zone.
+ *
+ * This is the zone's flow, except for inline items in block zones: they sit
+ * side by side in a line, so their edges are left and right.
+ *
+ * @param itemEl The item element in the DOM.
+ * @param zoneFlow The resolved flow of the drop zone.
+ * @param win The window object of the zone element.
+ * @param zoneStyle The computed style of the zone element.
+ * @returns The flow of the item.
+ */
+export const resolveItemFlow = (
+  itemEl: Element,
+  zoneFlow: ZoneFlow,
+  win: Window,
+  zoneStyle: CSSStyleDeclaration
+): ZoneFlow => {
+  // Flex and grid zones lay out every item along their own axis
+  if (/flex|grid/.test(zoneStyle.display)) return zoneFlow;
+
+  if (!win.getComputedStyle(itemEl).display.startsWith("inline")) {
+    return zoneFlow;
+  }
+
+  return { axis: "x", reversed: getDeepDir(itemEl.parentElement) === "rtl" };
 };
 
 /**
