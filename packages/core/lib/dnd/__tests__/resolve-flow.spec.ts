@@ -1,4 +1,4 @@
-import { resolveZoneFlow } from "../resolve-flow";
+import { resolveItemFlow, resolveZoneFlow } from "../resolve-flow";
 
 const zoneWith = (style: Partial<CSSStyleDeclaration>, dir?: "ltr" | "rtl") => {
   const el = document.createElement("div");
@@ -124,6 +124,59 @@ describe("resolveZoneFlow", () => {
         })
       )
     ).toEqual({ axis: "x", reversed: false });
+  });
+});
+
+describe("resolveItemFlow", () => {
+  const resolve = (
+    zoneDisplay: string,
+    itemDisplay: string,
+    dir?: "ltr" | "rtl"
+  ) => {
+    const zone = document.createElement("div");
+    const item = document.createElement("div");
+
+    zone.style.display = zoneDisplay;
+    item.style.display = itemDisplay;
+
+    if (dir) zone.setAttribute("dir", dir);
+
+    zone.appendChild(item);
+    document.body.appendChild(zone);
+
+    return resolveItemFlow(
+      item,
+      resolveZoneFlow(zone, window),
+      window,
+      window.getComputedStyle(zone)
+    );
+  };
+
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("treats inline items in block zones as horizontal (respecting rtl)", () => {
+    expect(resolve("block", "inline")).toEqual({ axis: "x", reversed: false });
+    expect(resolve("block", "inline-block")).toEqual({
+      axis: "x",
+      reversed: false,
+    });
+    expect(resolve("block", "inline-block", "rtl")).toEqual({
+      axis: "x",
+      reversed: true,
+    });
+  });
+
+  it("uses the zone's flow for block items", () => {
+    expect(resolve("block", "block")).toEqual({ axis: "y", reversed: false });
+  });
+
+  it("uses the zone's flow for every item in flex and grid zones", () => {
+    expect(resolve("grid", "inline-block")).toEqual({
+      axis: "y",
+      reversed: false,
+    });
   });
 });
 

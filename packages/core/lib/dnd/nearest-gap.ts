@@ -1,10 +1,16 @@
 import { getDistanceToSegment } from "../math";
-import { getItemEdgeAccessors, resolveZoneFlow } from "./resolve-flow";
+import {
+  getItemEdgeAccessors,
+  resolveItemFlow,
+  resolveZoneFlow,
+} from "./resolve-flow";
 
 type Point = { x: number; y: number };
 
 type GapCandidate = {
   index: number;
+  // Whether the gap sits between items that are side by side.
+  horizontal: boolean;
   // A line segment describing the gap, ordered so x1 <= x2 and y1 <= y2.
   x1: number;
   y1: number;
@@ -27,6 +33,9 @@ type GapCandidate = {
  * pointer sits in no lane (between rows, or in zone padding), the nearest gap
  * overall wins.
  *
+ * Block zones can mix lines of inline items with stacked blocks. There, the
+ * line under the pointer wins over the blocks above and below it.
+ *
  * @param zoneEl The dropzone element in the DOM. This contains the items.
  * @param pointer The pointer position in viewport coordinates.
  * @param contentIds The content ids of all items in the zone, in order.
@@ -40,6 +49,9 @@ export const getNearestGapIndex = (
   const win = zoneEl.ownerDocument.defaultView;
 
   if (!win) return null;
+
+  const zoneStyle = win.getComputedStyle(zoneEl);
+  const zoneFlow = resolveZoneFlow(zoneEl, win, zoneStyle);
 
   const indexById = new Map(contentIds.map((id, index) => [id, index]));
 
@@ -57,14 +69,18 @@ export const getNearestGapIndex = (
     }))
     .filter((item) => item.index !== -1)
     .sort((a, b) => a.index - b.index)
-    .map(({ index, el }) => ({ index, rect: el.getBoundingClientRect() }));
+    .map(({ index, el }) => ({
+      index,
+      rect: el.getBoundingClientRect(),
+      edges: getItemEdgeAccessors(
+        resolveItemFlow(el, zoneFlow, win, zoneStyle)
+      ),
+    }));
+
+  type RenderedItem = (typeof rendered)[number];
 
   // No rendered items means the first position is the only option, so return 0.
   if (rendered.length === 0) return 0;
-
-  const zoneFlow = resolveZoneFlow(zoneEl, win);
-
-  const { horizontal, reversed, start, end } = getItemEdgeAccessors(zoneFlow);
 
   // A gap is a line perpendicular to the main axis at `main`, spanning the
   // full cross-axis extent of the closest item (neighbor). Its lane band is
@@ -72,6 +88,7 @@ export const getNearestGapIndex = (
   // both count towards the gap's row/column.
   const getGapAt = (
     index: number,
+    horizontal: boolean,
     main: number,
     cross: DOMRect,
     lane: DOMRect[] = [cross]
@@ -87,6 +104,7 @@ export const getNearestGapIndex = (
     return horizontal
       ? {
           index,
+          horizontal,
           x1: main,
           x2: main,
           y1: cross.top,
@@ -96,6 +114,7 @@ export const getNearestGapIndex = (
         }
       : {
           index,
+          horizontal,
           x1: cross.left,
           x2: cross.right,
           y1: main,
@@ -109,12 +128,12 @@ export const getNearestGapIndex = (
 
   const createEdgeCandidate = (
     index: number,
-    rect: DOMRect,
+    { rect, edges }: RenderedItem,
     side: "before" | "after"
   ) => {
-    const main = side === "before" ? start(rect) : end(rect);
+    const main = side === "before" ? edges.start(rect) : edges.end(rect);
 
-    return getGapAt(index, main, rect);
+    return getGapAt(index, edges.horizontal, main, rect);
   };
 
   // Generate a list of all drop candidates.
@@ -124,38 +143,39 @@ export const getNearestGapIndex = (
 
     if (!next) {
       // After the last rendered item. Get the end of the previous item as the drop position.
-      candidates.push(createEdgeCandidate(prev.index + 1, prev.rect, "after"));
+      candidates.push(createEdgeCandidate(prev.index + 1, prev, "after"));
     } else if (!prev) {
       // Before the first rendered item. Get the start of the next item as the drop position.
-      candidates.push(createEdgeCandidate(next.index, next.rect, "before"));
+      candidates.push(createEdgeCandidate(next.index, next, "before"));
     } else if (next.index - prev.index > 1) {
       // The items between these two are virtualized out: expose both edges as
       // separate drop positions.
-      candidates.push(createEdgeCandidate(prev.index + 1, prev.rect, "after"));
-      candidates.push(createEdgeCandidate(next.index, next.rect, "before"));
+      candidates.push(createEdgeCandidate(prev.index + 1, prev, "after"));
+      candidates.push(createEdgeCandidate(next.index, next, "before"));
     } else if (
-      reversed
-        ? end(prev.rect) < start(next.rect)
-        : end(prev.rect) > start(next.rect)
+      prev.edges.horizontal !== next.edges.horizontal ||
+      !next.edges.isBefore(
+        next.edges.end(prev.rect),
+        next.edges.start(next.rect)
+      )
     ) {
       // The flow wraps between these items (row wrap in horizontal zones,
-      // column wrap in vertical ones like `flex-flow: column wrap`): expose the
-      // end of the previous lane and the start of the next as the same drop
-      // position (they share the same index).
-      candidates.push(createEdgeCandidate(next.index, next.rect, "before"));
-      candidates.push(createEdgeCandidate(next.index, prev.rect, "after"));
+      // column wrap in vertical ones like `flex-flow: column wrap`), or an
+      // inline item meets a block one: expose the end of the previous lane and
+      // the start of the next as the same drop position (they share the same
+      // index).
+      candidates.push(createEdgeCandidate(next.index, next, "before"));
+      candidates.push(createEdgeCandidate(next.index, prev, "after"));
     } else {
       // Adjacent items: expose midpoint of the gap between them as the drop position.
+      const { horizontal, start, end } = next.edges;
       const mid = (end(prev.rect) + start(next.rect)) / 2;
 
       candidates.push(
-        getGapAt(next.index, mid, next.rect, [prev.rect, next.rect])
+        getGapAt(next.index, horizontal, mid, next.rect, [prev.rect, next.rect])
       );
     }
   }
-
-  // The pointer's cross-axis coordinate, used to test lane membership.
-  const cross = horizontal ? pointer.y : pointer.x;
 
   let nearest: GapCandidate | null = null;
   let nearestDistance = Infinity;
@@ -164,17 +184,24 @@ export const getNearestGapIndex = (
 
   for (const candidate of candidates) {
     const distance = getDistanceToSegment(pointer, candidate);
+    // The pointer's cross-axis coordinate, used to test lane membership.
+    const cross = candidate.horizontal ? pointer.y : pointer.x;
 
     if (distance < nearestDistance) {
       nearestDistance = distance;
       nearest = candidate;
     }
 
-    if (
-      cross >= candidate.laneStart &&
-      cross <= candidate.laneEnd &&
-      distance < nearestInLaneDistance
-    ) {
+    if (cross < candidate.laneStart || cross > candidate.laneEnd) continue;
+
+    // Blocks span the zone's width, so their lanes also cover any line of
+    // inline items the pointer is on. The line wins, whatever the distance.
+    const isNearer =
+      nearestInLane && nearestInLane.horizontal !== candidate.horizontal
+        ? candidate.horizontal
+        : distance < nearestInLaneDistance;
+
+    if (isNearer) {
       nearestInLaneDistance = distance;
       nearestInLane = candidate;
     }
