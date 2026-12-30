@@ -1,6 +1,7 @@
 import type { DragDropManager } from "@dnd-kit/dom";
 
 import {
+  createNestedDroppablePlugin,
   findDeepestCandidate,
   getPointerTargetElement,
 } from "../NestedDroppablePlugin";
@@ -68,5 +69,102 @@ describe("getPointerTargetElement", () => {
       area: rootAreaId,
     });
     expect(elementsFromPoint).toHaveBeenCalledWith(-20, 40);
+  });
+});
+
+describe("createNestedDroppablePlugin", () => {
+  const originalElementsFromPoint = document.elementsFromPoint;
+
+  let onChange: jest.Mock;
+  let plugin: { destroy: () => void };
+
+  const createRoot = (id: string) => {
+    const root = document.createElement("div");
+    root.id = id;
+
+    const child = document.createElement("div");
+    root.appendChild(child);
+    document.body.appendChild(root);
+
+    return { root, child };
+  };
+
+  const movePointerOver = (elements: Element[]) => {
+    document.elementsFromPoint = () => elements;
+
+    elements[0].dispatchEvent(new MouseEvent("pointermove", { bubbles: true }));
+
+    // The handler is throttled
+    jest.advanceTimersByTime(50);
+  };
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+
+    onChange = jest.fn();
+
+    const manager = {
+      registry: { droppables: new Map() },
+      dragOperation: { source: null },
+    } as unknown as DragDropManager;
+
+    const NestedDroppablePlugin = createNestedDroppablePlugin(
+      { onChange },
+      "puck-1"
+    );
+
+    plugin = new NestedDroppablePlugin(manager);
+  });
+
+  afterEach(() => {
+    plugin.destroy();
+    jest.useRealTimers();
+    document.elementsFromPoint = originalElementsFromPoint;
+    document.body.innerHTML = "";
+  });
+
+  it("reports changes when the pointer is over the root element", () => {
+    const { root } = createRoot("puck-1");
+
+    movePointerOver([root, document.body]);
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports changes when the pointer is over a child positioned outside of the root element", () => {
+    const { child } = createRoot("puck-1");
+
+    // The root element isn't under the pointer, as absolute children don't
+    // contribute to its size
+    movePointerOver([child, document.body]);
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports changes when another element in the document shares the root id", () => {
+    // useId is only unique within a single React root
+    createRoot("puck-1");
+    const { root } = createRoot("puck-1");
+
+    movePointerOver([root, document.body]);
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores the pointer when it's over another Puck instance", () => {
+    createRoot("puck-1");
+    const { root, child } = createRoot("puck-2");
+
+    movePointerOver([child, root, document.body]);
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("ignores the pointer when it's outside of the root element", () => {
+    createRoot("puck-1");
+
+    movePointerOver([document.body]);
+
+    expect(onChange).not.toHaveBeenCalled();
   });
 });

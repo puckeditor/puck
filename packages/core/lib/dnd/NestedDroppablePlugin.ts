@@ -289,9 +289,11 @@ export const createNestedDroppablePlugin = (
             position.global.y
           );
 
-          const overEl = elements.some((el) => el.id === id);
+          // Check descendants, as custom layouts can position content outside of
+          // the bounds of the root element (e.g. using `position: absolute`)
+          const overRoot = elements.some((el) => el.closest(`[id="${id}"]`));
 
-          if (overEl) {
+          if (overRoot) {
             onChange(findDeepestCandidate(position, manager), manager);
           }
         };
