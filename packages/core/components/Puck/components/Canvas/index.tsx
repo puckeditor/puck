@@ -149,9 +149,13 @@ export const Canvas = () => {
   const [showLoader, setShowLoader] = useState(false);
 
   useEffect(() => {
-    setTimeout(() => {
+    const timeout = setTimeout(() => {
       setShowLoader(true);
     }, 500);
+
+    return () => {
+      clearTimeout(timeout);
+    };
   }, []);
 
   const appStoreApi = useAppStoreApi();
